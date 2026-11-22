@@ -1,0 +1,238 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-inter: 'Inter', sans-serif;
+  --color-brand-navy: #1f2a2e;
+  --color-brand-divider: #3f4e53;
+  --color-brand-blue: #0b1e3d;
+  --color-brand-ink: #202124;
+  --color-brand-muted: #4d6974;
+  --color-brand-orange: #fc6f32;
+  --color-brand-orange-dark: #e5652e;
+  --color-brand-orange-light: #fff1eb;
+  --color-brand-sand: #f4f3ee;
+  --color-brand-footer: #111d15;
+}
+
+:root {
+  --primary-text-color: #373737;
+  --primary-text-heading-color: #0c0c0c;
+  --secondary-text-color: #ffffff;
+  --ternary-text-color: #525252;
+  --button-bg: #2b6a0a;
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility animate-drawer-in {
+  animation: drawer-in 0.28s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility animate-fade-in {
+  animation: fade-in 0.2s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility animate-page-enter {
+  animation: page-enter 0.32s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/*
+ * Route chunks load behind a short full-height fallback. Reserving the
+ * scrollbar gutter keeps the page from jumping sideways as it swaps in.
+ */
+@layer base {
+  html {
+    overflow-x: clip;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      scrollbar-gutter: stable;
+    }
+  }
+}
+
+/* Carousels are driven by their own controls, so the native scrollbar is noise. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes nav-arrow {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+@layer utility {
+  .animate-nav-arrow {
+    animation: nav-arrow 1.2s ease-in-out infinite;
+  }
+}
+
+/* ── Chat bubble backgrounds ─────────────────────────────────────────────── */
+.bg-bubble-received {
+  background-color: #e8e8e8;
+}
+
+.bg-bubble-sent {
+  background-color: #d1d5db;
+}
+
+/* ── Chat scrollbar ──────────────────────────────────────────────────────── */
+.scrollbar-light {
+  scrollbar-width: thin;
+  scrollbar-color: #e5e7eb transparent;
+}
+
+.scrollbar-light::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scrollbar-chart {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
+}
+
+.scrollbar-chart::-webkit-scrollbar {
+  height: 6px;
+}
+
+.scrollbar-chart::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 9999px;
+}
+
+.scrollbar-chart::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 9999px;
+}
+
+.scrollbar-light::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-light::-webkit-scrollbar-thumb {
+  background-color: #e5e7eb;
+  border-radius: 9999px;
+}
+
+/* Service Management filter menus + edit modal — thin light ash scrollbar */
+.scrollbar-services-ash {
+  scrollbar-width: thin;
+  scrollbar-color: #e5e7eb transparent;
+}
+
+.scrollbar-services-ash::-webkit-scrollbar {
+  width: 3px;
+}
+
+.scrollbar-services-ash::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.scrollbar-services-ash::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-radius: 9999px;
+}
+
+.scrollbar-services-ash::-webkit-scrollbar-thumb {
+  background-color: #e5e7eb;
+  border-radius: 9999px;
+}
+
+.scrollbar-services-ash::-webkit-scrollbar-thumb:hover {
+  background-color: #d1d5db;
+}
+
+.scrollbar-landing-chat {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+
+.scrollbar-landing-chat::-webkit-scrollbar {
+  width: 3px;
+}
+
+.scrollbar-landing-chat::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-landing-chat::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 9999px;
+}
+
+.scrollbar-bookings-chat {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+
+.scrollbar-bookings-chat::-webkit-scrollbar {
+  width: 2px;
+}
+
+.scrollbar-bookings-chat::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-bookings-chat::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 9999px;
+}
+
+/* ── Poppins font utility ─────────────────────────────────────────────────── */
+.font-poppins {
+  font-family: 'Poppins', sans-serif;
+}

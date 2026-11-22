@@ -1,0 +1,12 @@
+node_modules
+dist
+
+# Environment files (contain secrets — never commit)
+
+# Playwright generated artifacts (do not commit)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+config.bat

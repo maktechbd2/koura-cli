@@ -1,0 +1,164 @@
+.home-marketplace #learning .learning-header {
+  align-items: flex-end;
+  gap: 20px;
+  border: 0;
+  padding-bottom: 24px;
+  margin-bottom: 0;
+}
+.learning-heading-copy h2 {
+  margin-top: 6px;
+  text-transform: none;
+}
+.learning-heading-copy > p {
+  margin-top: 6px;
+  color: var(--home-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+.learning-pagination {
+  align-items: center;
+  flex-shrink: 0;
+}
+.learning-page-number {
+  font-size: 12px;
+  color: var(--home-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.learning-page-number > span {
+  color: var(--home-muted);
+}
+.home-marketplace #learning .learning-pagination button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--home-border);
+  color: var(--home-ink);
+  background: #fff;
+}
+.home-marketplace #learning .learning-pagination button:hover:enabled {
+  background: var(--home-soft);
+  transform: none;
+}
+.home-marketplace #learning .learning-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  column-gap: 32px;
+  row-gap: 0;
+  margin-top: 0;
+}
+.home-marketplace #learning .learning-card {
+  height: 100%;
+  padding: 22px 0;
+  border: 0;
+  border-top: 1px solid var(--home-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.learning-card article {
+  display: flex;
+  flex-direction: row;
+  gap: 18px;
+  height: 100%;
+}
+.learning-card article > img {
+  width: 155px;
+  height: 140px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 6px;
+  transform: none;
+}
+.learning-card article > div {
+  padding: 0;
+  gap: 14px;
+}
+.home-marketplace #learning .learning-card h3 {
+  font-size: 20px;
+  line-height: 27px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--home-ink);
+}
+.home-marketplace #learning .learning-card:hover h3 {
+  color: #007185;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.learning-card article > div > div:first-child > p {
+  margin-top: 7px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--home-muted);
+  -webkit-line-clamp: 2;
+}
+.learning-card article > div > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.learning-card article > div > div:last-child > p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 0;
+  font-size: 11px;
+  color: var(--home-muted);
+}
+.learning-read-article {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #007185;
+}
+@media (max-width: 1100px) {
+  .learning-card article > img {
+    width: 115px;
+    height: 130px;
+  }
+  .learning-card article {
+    gap: 14px;
+  }
+}
+@media (max-width: 767px) {
+  .home-marketplace #learning .learning-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 18px;
+  }
+  .learning-pagination {
+    align-self: flex-end;
+  }
+  .home-marketplace #learning .learning-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-marketplace #learning .learning-card {
+    padding: 18px 0;
+  }
+  .learning-card article > img {
+    width: 100px;
+    height: 115px;
+  }
+  .home-marketplace #learning .learning-card h3 {
+    font-size: 18px;
+    line-height: 25px;
+  }
+  .learning-card article > div > div:first-child > p {
+    font-size: 13px;
+    line-height: 21px;
+  }
+}
+@media (max-width: 360px) {
+  .learning-card article > img {
+    width: 80px;
+    height: 105px;
+  }
+  .learning-card article {
+    gap: 12px;
+  }
+}
