@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { clearAuthToken, getAuthToken, setAuthToken } from "../../utils/authToken";
 
 const UNAUTHENTICATED = {
   user: null,
@@ -18,9 +19,26 @@ const isTokenExpired = (token) => {
   }
 };
 
+const readStoredToken = () => {
+  const cookieToken = getAuthToken();
+  if (cookieToken) {
+    return cookieToken;
+  }
+
+  // Migrate legacy localStorage tokens into the JS cookie once.
+  const legacyToken = localStorage.getItem("token");
+  if (legacyToken) {
+    setAuthToken(legacyToken);
+    localStorage.removeItem("token");
+    return legacyToken;
+  }
+
+  return null;
+};
+
 const loadAuthState = () => {
   try {
-    const token = localStorage.getItem("token");
+    const token = readStoredToken();
     const user = JSON.parse(localStorage.getItem("user") || "null");
 
     if (!user) {
@@ -28,6 +46,7 @@ const loadAuthState = () => {
     }
 
     if (token && isTokenExpired(token)) {
+      clearAuthToken();
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       return UNAUTHENTICATED;
@@ -38,6 +57,7 @@ const loadAuthState = () => {
     return UNAUTHENTICATED;
   }
 };
+
 
 const authSlice = createSlice({
   name: "auth",

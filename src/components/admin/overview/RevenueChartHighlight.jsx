@@ -1,3 +1,4 @@
+import { useOffset, usePlotArea, useXAxisScale, useYAxisScale } from 'recharts';
 import {
   OVERVIEW_CHART_COLORS,
   OVERVIEW_CHART_HIGHLIGHT_BORDER,
@@ -12,11 +13,11 @@ import {
   formatRevenueTooltipValue,
 } from './overviewChartUtils';
 
-const RevenueChartTooltip = ({ point }) => {
+const RevenueChartTooltip = ({ point, chartWidth }) => {
   const tooltipX = clampTooltipX(
     point.x,
     OVERVIEW_CHART_TOOLTIP.width,
-    OVERVIEW_CHART_WIDTH,
+    chartWidth,
     OVERVIEW_CHART_TOOLTIP.offsetX,
   );
 
@@ -50,7 +51,7 @@ const RevenueChartTooltip = ({ point }) => {
   );
 };
 
-const RevenueChartHighlight = ({ point, chartCopy }) => (
+const RevenueChartHighlightGraphics = ({ point, chartCopy, chartWidth }) => (
   <g aria-label={chartCopy.highlightLabel}>
     <line
       x1={point.x}
@@ -70,8 +71,40 @@ const RevenueChartHighlight = ({ point, chartCopy }) => (
       strokeWidth={OVERVIEW_CHART_HIGHLIGHT_BORDER}
       style={{ filter: `drop-shadow(${OVERVIEW_CHART_HIGHLIGHT_SHADOW})` }}
     />
-    <RevenueChartTooltip point={point} />
+    <RevenueChartTooltip point={point} chartWidth={chartWidth} />
   </g>
 );
+
+const RevenueChartHighlight = ({ point, chartCopy }) => {
+  const xScale = useXAxisScale();
+  const yScale = useYAxisScale();
+  const plotArea = usePlotArea();
+  const offset = useOffset();
+
+  if (!point || !xScale || !yScale) {
+    return null;
+  }
+
+  const x = xScale(point.month);
+  const y = yScale(point.value);
+  const baselineY = yScale(0);
+
+  if (x == null || y == null || baselineY == null) {
+    return null;
+  }
+
+  const chartWidth =
+    plotArea && offset
+      ? plotArea.x + plotArea.width + offset.right
+      : OVERVIEW_CHART_WIDTH;
+
+  return (
+    <RevenueChartHighlightGraphics
+      point={{ ...point, x, y, baselineY }}
+      chartCopy={chartCopy}
+      chartWidth={chartWidth}
+    />
+  );
+};
 
 export default RevenueChartHighlight;

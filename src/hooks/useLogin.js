@@ -3,40 +3,21 @@ import toast from 'react-hot-toast';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LOGIN_COPY } from '../components/login/loginCopy';
-import { LOGIN_AUTH_MODES, USER_ROLES, DUMMY_CREDENTIALS } from '../components/login/loginData';
+import { LOGIN_AUTH_MODES, USER_ROLES } from '../components/login/loginData';
 import {
   buildAuthUser,
   resolveLoginRole,
   resolvePostLoginPath,
   validateCreateAccountForm,
-  validateDummyCredentials,
   validateLoginForm,
 } from '../components/login/loginUtils';
 import { API_ENDPOINTS } from '../services/httpEndpoint';
 import { httpMethods } from '../services/httpMethods';
-import { isMockAuthEnabled } from '../config/authConfig';
 import {
   loginSuccess,
   selectIsAuthenticated,
   selectUser,
 } from '../store/slices/authSlice';
-
-const LEGACY_DEV_PASSWORD_ALIASES = new Set(['Admin@123', 'password@123']);
-
-const resolveDevLoginEmail = () =>
-  process.env.REACT_APP_DEV_DEFAULT_EMAIL || DUMMY_CREDENTIALS.ADMIN.email;
-
-const resolveDevLoginPassword = () => {
-  const fromEnv = process.env.REACT_APP_DEV_DEFAULT_PASSWORD || '';
-  if (!fromEnv || LEGACY_DEV_PASSWORD_ALIASES.has(fromEnv)) {
-    return DUMMY_CREDENTIALS.ADMIN.password;
-  }
-
-  return fromEnv;
-};
-
-const DEV_LOGIN_EMAIL = resolveDevLoginEmail();
-const DEV_LOGIN_PASSWORD = resolveDevLoginPassword();
 
 const extractAuthPayload = (data) => ({
   token: data?.token ?? data?.data?.token ?? data?.accessToken ?? null,
@@ -54,8 +35,8 @@ const useLogin = () => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [email, setEmail] = useState(DEV_LOGIN_EMAIL);
-  const [password, setPassword] = useState(DEV_LOGIN_PASSWORD);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
@@ -99,18 +80,6 @@ const useLogin = () => {
     setPassword(event.target.value);
   }, []);
 
-  const handleFillAdminCredentials = useCallback(() => {
-    setEmail(DUMMY_CREDENTIALS.ADMIN.email);
-    setPassword(DUMMY_CREDENTIALS.ADMIN.password);
-    setErrors({});
-  }, []);
-
-  const handleFillUserCredentials = useCallback(() => {
-    setEmail(DUMMY_CREDENTIALS.USER.email);
-    setPassword(DUMMY_CREDENTIALS.USER.password);
-    setErrors({});
-  }, []);
-
   const handleTogglePasswordVisibility = useCallback(() => {
     setShowPassword((currentValue) => !currentValue);
   }, []);
@@ -131,8 +100,8 @@ const useLogin = () => {
     setName('');
     setPhone('');
     setAddress('');
-    setEmail(DEV_LOGIN_EMAIL);
-    setPassword(DEV_LOGIN_PASSWORD);
+    setEmail('');
+    setPassword('');
     setShowPassword(false);
     setErrors({});
   }, []);
@@ -153,21 +122,6 @@ const useLogin = () => {
     setIsLoading(true);
 
     try {
-      // Prefer mock/demo credentials first so local + staging always work
-      // even when a real auth API is misconfigured or unreachable.
-      const dummyUser = validateDummyCredentials(email, password);
-      if (dummyUser) {
-        completeAuth(buildAuthUser(dummyUser), null);
-        return;
-      }
-
-      if (isMockAuthEnabled()) {
-        const errorMessage = LOGIN_COPY.validation.invalidCredentials;
-        setErrors({ form: errorMessage });
-        toast.error(errorMessage);
-        return;
-      }
-
       const { data, error } = await httpMethods.post(API_ENDPOINTS.AUTH.LOGIN, {
         email,
         password,
@@ -184,15 +138,25 @@ const useLogin = () => {
       }
 
       const { token, user: apiUser } = extractAuthPayload(data);
-      const role = resolveLoginRole(email, apiUser);
-      completeAuth(buildAuthUser({ ...(apiUser || {}), email, role }), token);
-    } catch (err) {
-      const fallbackUser = validateDummyCredentials(email, password);
-      if (fallbackUser) {
-        completeAuth(buildAuthUser(fallbackUser), null);
+
+      if (!token || !apiUser) {
+        const errorMessage = LOGIN_COPY.validation.invalidCredentials;
+        setErrors({ form: errorMessage });
+        toast.error(errorMessage);
         return;
       }
 
+      const role = resolveLoginRole(email, apiUser);
+      completeAuth(
+        buildAuthUser({
+          ...apiUser,
+          email,
+          name: apiUser.fullName || apiUser.name,
+          role,
+        }),
+        token,
+      );
+    } catch (err) {
       const errorMessage = err?.message || LOGIN_COPY.validation.invalidCredentials;
       setErrors({ form: errorMessage });
       toast.error(errorMessage);
@@ -225,11 +189,6 @@ const useLogin = () => {
     const profile = { name, phone, address, email, role: USER_ROLES.USER };
 
     try {
-      if (isMockAuthEnabled()) {
-        completeAuth(buildAuthUser(profile), null, LOGIN_COPY.toasts.registerSuccess);
-        return;
-      }
-
       const { data, error } = await httpMethods.post(API_ENDPOINTS.AUTH.REGISTER, {
         ...profile,
         password,
@@ -246,7 +205,23 @@ const useLogin = () => {
       }
 
       const { token, user: apiUser } = extractAuthPayload(data);
-      completeAuth(buildAuthUser({ ...(apiUser || {}), ...profile }), token, LOGIN_COPY.toasts.registerSuccess);
+
+      if (!token || !apiUser) {
+        const errorMessage = LOGIN_COPY.validation.registerFailed;
+        setErrors({ form: errorMessage });
+        toast.error(errorMessage);
+        return;
+      }
+
+      completeAuth(
+        buildAuthUser({
+          ...apiUser,
+          ...profile,
+          name: apiUser.fullName || profile.name || apiUser.name,
+        }),
+        token,
+        LOGIN_COPY.toasts.registerSuccess,
+      );
     } catch (err) {
       const errorMessage = err?.message || LOGIN_COPY.validation.registerFailed;
       setErrors({ form: errorMessage });
@@ -286,8 +261,6 @@ const useLogin = () => {
     onAddressChange: handleAddressChange,
     onEmailChange: handleEmailChange,
     onPasswordChange: handlePasswordChange,
-    onFillAdminCredentials: handleFillAdminCredentials,
-    onFillUserCredentials: handleFillUserCredentials,
     onTogglePasswordVisibility: handleTogglePasswordVisibility,
     onSwitchToCreateAccount: handleSwitchToCreateAccount,
     onSwitchToLogin: handleSwitchToLogin,

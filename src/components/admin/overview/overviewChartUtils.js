@@ -78,10 +78,29 @@ export const buildAreaPath = (coordinates) => {
   return `${linePath} L ${lastPoint.x} ${lastPoint.baselineY} L ${firstPoint.x} ${firstPoint.baselineY} Z`;
 };
 
+const REVENUE_MONTH_NAMES = {
+  Jan: 'January',
+  Feb: 'February',
+  Mar: 'March',
+  Apr: 'April',
+  May: 'May',
+  Jun: 'June',
+  Jul: 'July',
+  Aug: 'August',
+  Sep: 'September',
+  Oct: 'October',
+  Nov: 'November',
+  Dec: 'December',
+};
+
 export const formatRevenueTooltipValue = (entry) =>
   entry.tooltipValue ?? `$${entry.value.toLocaleString()}.00`;
 
-export const formatRevenueTooltipMonth = (entry) => entry.tooltipMonth ?? entry.month;
+export const formatRevenueTooltipMonth = (entry) =>
+  entry.tooltipMonth ?? REVENUE_MONTH_NAMES[entry.month] ?? entry.month;
+
+export const formatRevenueYAxisTick = (value) => `$${value / 1000}k`;
+
 
 export const getChartPlotHeight = (height, padding = OVERVIEW_CHART_PADDING) =>
   height - padding.top - padding.bottom;

@@ -1,97 +1,52 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import useRevenueChartZoom from '../../../hooks/useRevenueChartZoom';
 import {
   OVERVIEW_CHART_COLORS,
   OVERVIEW_CHART_CONTAINER_CLASS,
-  OVERVIEW_CHART_GRID_OFFSET_Y,
   OVERVIEW_CHART_LAYOUT,
   OVERVIEW_CHART_MAX_VALUE,
-  OVERVIEW_CHART_PRESERVE_ASPECT,
-  OVERVIEW_CHART_DESKTOP_PRESERVE_ASPECT,
-  OVERVIEW_CHART_WIDTH,
-  OVERVIEW_CHART_Y_LABELS,
+  OVERVIEW_CHART_Y_TICKS,
   OVERVIEW_CHART_ZOOM_BADGE_CLASS,
 } from './overviewData';
-import {
-  buildAreaPath,
-  buildChartCoordinates,
-  buildSmoothLinePath,
-  formatZoomPercentage,
-  getChartPlotHeight,
-  getMonthLabelAnchor,
-} from './overviewChartUtils';
+import { formatRevenueYAxisTick, formatZoomPercentage } from './overviewChartUtils';
 import RevenueChartHighlight from './RevenueChartHighlight';
 
-const GRID_LINE_COUNT = OVERVIEW_CHART_Y_LABELS.length;
-
-const RevenueChartGrid = ({ plotHeight, padding, axisLabelClass }) => (
-  <>
-    {OVERVIEW_CHART_Y_LABELS.map((label, index) => {
-      const invertedIndex = GRID_LINE_COUNT - 1 - index;
-      const y = padding.top + (plotHeight / (GRID_LINE_COUNT - 1)) * invertedIndex;
-
-      return (
-        <g key={label}>
-          <line
-            x1={padding.left}
-            y1={y}
-            x2={OVERVIEW_CHART_WIDTH - padding.right}
-            y2={y}
-            stroke={OVERVIEW_CHART_COLORS.grid}
-            strokeWidth={1}
-          />
-          <text
-            x={padding.left - 8}
-            y={y + OVERVIEW_CHART_GRID_OFFSET_Y - 12}
-            textAnchor="end"
-            className={axisLabelClass}
-          >
-            {label}
-          </text>
-        </g>
-      );
-    })}
-  </>
-);
-
-const RevenueChartMonthLabels = ({ coordinates, monthLabelOffsetY, axisLabelClass }) => (
-  <>
-    {coordinates.map((point, index) => (
-      <text
-        key={point.month}
-        x={point.x}
-        y={point.baselineY + monthLabelOffsetY}
-        textAnchor={getMonthLabelAnchor(index, coordinates.length)}
-        className={axisLabelClass}
-      >
-        {point.month}
-      </text>
-    ))}
-  </>
-);
+const HiddenTooltip = () => null;
 
 const RevenueChart = ({ months, chartCopy }) => {
-  const gradientId = useId();
-  const chartLayout = OVERVIEW_CHART_LAYOUT;
+  const gradientId = useId().replace(/:/g, '');
+  const [hoveredPoint, setHoveredPoint] = useState(null);
   const { containerRef, visibleMonths, zoomLevel, resetZoom, isZoomed, isMobileScroll } =
     useRevenueChartZoom(months);
 
-  const coordinates = useMemo(
-    () =>
-      buildChartCoordinates(
-        visibleMonths,
-        OVERVIEW_CHART_WIDTH,
-        chartLayout.heightPx,
-        OVERVIEW_CHART_MAX_VALUE,
-        chartLayout.padding,
-      ),
-    [visibleMonths, chartLayout],
+  const defaultHighlightedPoint = useMemo(
+    () => visibleMonths.find((month) => month.highlighted) ?? null,
+    [visibleMonths],
   );
 
-  const linePath = useMemo(() => buildSmoothLinePath(coordinates), [coordinates]);
-  const areaPath = useMemo(() => buildAreaPath(coordinates), [coordinates]);
-  const highlightedPoint = coordinates.find((point) => point.highlighted);
-  const plotHeight = getChartPlotHeight(chartLayout.heightPx, chartLayout.padding);
+  const activePoint = hoveredPoint ?? defaultHighlightedPoint;
+
+  const chartSizeClass = isMobileScroll
+    ? 'h-[260px] w-[600px] shrink-0'
+    : 'h-[260px] w-full md:h-[300px]';
+
+  const handleMouseMove = (state) => {
+    const nextPoint = state?.activePayload?.[0]?.payload ?? null;
+    setHoveredPoint(nextPoint);
+  };
+
+  const handleMouseLeave = () => {
+    setHoveredPoint(null);
+  };
 
   return (
     <div
@@ -100,49 +55,78 @@ const RevenueChart = ({ months, chartCopy }) => {
       aria-label={isMobileScroll ? chartCopy.mobileScrollHint : chartCopy.zoomHint}
       onDoubleClick={resetZoom}
     >
-      <svg
+      <div
         role="img"
         aria-label={chartCopy.chartImageLabel}
-        viewBox={`0 0 ${OVERVIEW_CHART_WIDTH} ${chartLayout.heightPx}`}
-        className={chartLayout.svgClass}
-        preserveAspectRatio={
-          isMobileScroll ? OVERVIEW_CHART_PRESERVE_ASPECT : OVERVIEW_CHART_DESKTOP_PRESERVE_ASPECT
-        }
+        className={chartSizeClass}
       >
-        <title>{chartCopy.chartImageLabel}</title>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={OVERVIEW_CHART_COLORS.areaGradientStart} />
-            <stop offset="100%" stopColor={OVERVIEW_CHART_COLORS.areaGradientEnd} />
-          </linearGradient>
-        </defs>
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          initialDimension={{ width: 800, height: 300 }}
+        >
+          <AreaChart
+            data={visibleMonths}
+            margin={{
+              top: OVERVIEW_CHART_LAYOUT.padding.top,
+              right: OVERVIEW_CHART_LAYOUT.padding.right,
+              bottom: 8,
+              left: 4,
+            }}
+            onMouseMove={handleMouseMove}
+            onMouseLeave={handleMouseLeave}
+          >
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={OVERVIEW_CHART_COLORS.areaGradientStart} />
+                <stop offset="100%" stopColor={OVERVIEW_CHART_COLORS.areaGradientEnd} />
+              </linearGradient>
+            </defs>
 
-        <RevenueChartGrid
-          plotHeight={plotHeight}
-          padding={chartLayout.padding}
-          axisLabelClass={chartLayout.axisLabelClass}
-        />
+            <CartesianGrid
+              vertical={false}
+              stroke={OVERVIEW_CHART_COLORS.grid}
+              strokeWidth={1}
+            />
 
-        <path d={areaPath} fill={`url(#${gradientId})`} />
-        <path
-          d={linePath}
-          fill="none"
-          stroke={OVERVIEW_CHART_COLORS.line}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+            <XAxis
+              dataKey="month"
+              axisLine={false}
+              tickLine={false}
+              tickMargin={10}
+              tick={{ fill: '#9ca3af', fontSize: 12 }}
+            />
 
-        <RevenueChartMonthLabels
-          coordinates={coordinates}
-          monthLabelOffsetY={chartLayout.monthLabelOffsetY}
-          axisLabelClass={chartLayout.axisLabelClass}
-        />
+            <YAxis
+              domain={[0, OVERVIEW_CHART_MAX_VALUE]}
+              ticks={OVERVIEW_CHART_Y_TICKS}
+              tickFormatter={formatRevenueYAxisTick}
+              axisLine={false}
+              tickLine={false}
+              tickMargin={8}
+              width={40}
+              tick={{ fill: '#9ca3af', fontSize: 12 }}
+            />
 
-        {highlightedPoint ? (
-          <RevenueChartHighlight point={highlightedPoint} chartCopy={chartCopy} />
-        ) : null}
-      </svg>
+            <Tooltip cursor={false} content={HiddenTooltip} />
+
+            <Area
+              type="monotone"
+              dataKey="value"
+              stroke={OVERVIEW_CHART_COLORS.line}
+              strokeWidth={2.5}
+              fill={`url(#${gradientId})`}
+              dot={false}
+              activeDot={false}
+              isAnimationActive={false}
+            />
+
+            {activePoint ? (
+              <RevenueChartHighlight point={activePoint} chartCopy={chartCopy} />
+            ) : null}
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
 
       {isZoomed ? (
         <span className={OVERVIEW_CHART_ZOOM_BADGE_CLASS} aria-label={chartCopy.zoomLevelLabel}>

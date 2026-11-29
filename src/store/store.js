@@ -2,6 +2,7 @@ import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 import authReducer, { loginSuccess, logout, updateUser } from './slices/authSlice';
 import themeReducer, { toggleTheme, setTheme, setPrimaryColor } from './slices/themeSlice';
 import cartReducer from './slices/cartSlice';
+import { clearAuthToken, setAuthToken } from '../utils/authToken';
 
 const applyPrimaryColor = (color) => {
   document.documentElement.style.setProperty('--color-primary', color);
@@ -13,7 +14,8 @@ listener.startListening({
   actionCreator: loginSuccess,
   effect: (action) => {
     if (action.payload.token) {
-      localStorage.setItem('token', action.payload.token);
+      setAuthToken(action.payload.token);
+      localStorage.removeItem('token');
     }
     if (action.payload.user != null) {
       localStorage.setItem('user', JSON.stringify(action.payload.user));
@@ -24,10 +26,12 @@ listener.startListening({
 listener.startListening({
   actionCreator: logout,
   effect: () => {
+    clearAuthToken();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
   },
 });
+
 
 listener.startListening({
   actionCreator: updateUser,

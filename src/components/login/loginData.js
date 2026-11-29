@@ -58,29 +58,8 @@ export const USER_ROLES = {
   USER: 'user',
 };
 
-export const DUMMY_CREDENTIALS = {
-  ADMIN: {
-    email: 'admin@gmail.com',
-    password: 'password123',
-    role: USER_ROLES.ADMIN,
-    name: 'Admin User',
-  },
-  USER: {
-    email: 'user@gmail.com',
-    password: 'password123',
-    role: USER_ROLES.USER,
-    name: 'User Account',
-  },
-};
-
-/** Accepted password aliases for local/mock login (common typos from UI testing). */
-export const DUMMY_PASSWORD_ALIASES = [
-  DUMMY_CREDENTIALS.ADMIN.password,
-  'password@123',
-  'Admin@123',
-];
-
 export const LOGIN_AUTH_MODES = {
+
   LOGIN: 'login',
   CREATE_ACCOUNT: 'createAccount',
 };

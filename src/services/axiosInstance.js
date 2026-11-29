@@ -3,6 +3,8 @@ import { API_CONFIG } from '../config';
 import { API_ENDPOINTS } from './httpEndpoint';
 import store from '../store/store';
 import { logout, loginSuccess } from '../store/slices/authSlice';
+import { getAuthToken, setAuthToken } from '../utils/authToken';
+
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -19,7 +21,7 @@ let refreshPromise = null;
 
 axiosInstance.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -76,6 +78,10 @@ axiosInstance.interceptors.response.use(
         const refreshed = await refreshPromise;
         const newToken = refreshed.token ?? refreshed.accessToken;
         const user = refreshed.user ?? store.getState().auth.user;
+
+        if (newToken) {
+          setAuthToken(newToken);
+        }
 
         store.dispatch(loginSuccess({ token: newToken, user }));
 

@@ -98,7 +98,8 @@ export const buildServiceReviewsRoute = (serviceId) =>
   `${SERVICE_DETAILS_PREFIX}${serviceId}/reviews`;
 
 export const API_CONFIG = {
-  BASE_URL: process.env.REACT_APP_API_BASE_URL || 'https://backend.c4r.co.uk',
+  BASE_URL: process.env.REACT_APP_API_BASE_URL || 'https://koura-api.maktechgroup.tech',
+
   VITALS_ENDPOINT: process.env.REACT_APP_VITALS_ENDPOINT || '',
   TIMEOUT: parseInt(process.env.REACT_APP_API_TIMEOUT || '10000', 10),
   RETRY_ATTEMPTS: parseInt(process.env.REACT_APP_API_RETRY_ATTEMPTS || '3', 10),

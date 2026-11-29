@@ -15,7 +15,7 @@ describe('authConfig', () => {
     expect(isMockAuthHost('example.com')).toBe(false);
   });
 
-  it('enables mock auth on maktechgroup.tech at runtime', () => {
+  it('does not enable mock auth from hostname alone', () => {
     process.env.REACT_APP_DEV_MOCK_AUTH = '';
     process.env.REACT_APP_MOCK_AUTH = '';
 
@@ -24,7 +24,7 @@ describe('authConfig', () => {
       value: { hostname: 'koura2300.maktechgroup.tech' },
     });
 
-    expect(isMockAuthEnabled()).toBe(true);
+    expect(isMockAuthEnabled()).toBe(false);
   });
 
   it('enables mock auth when REACT_APP_MOCK_AUTH is true', () => {

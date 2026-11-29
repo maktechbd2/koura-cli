@@ -1,4 +1,4 @@
-/** Hostnames that use in-browser mock login when no API is reachable (Coolify staging). */
+/** Hostnames that historically used in-browser mock login. Kept for diagnostics. */
 const MOCK_AUTH_HOST_SUFFIXES = ['.maktechgroup.tech'];
 
 const MOCK_AUTH_HOSTS = ['localhost', '127.0.0.1'];
@@ -19,15 +19,5 @@ export const isMockAuthHost = (hostname) => {
   return MOCK_AUTH_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix));
 };
 
-/** Skip API login when env flag is set or when running on a known staging host. */
-export const isMockAuthEnabled = () => {
-  if (hasMockAuthEnvFlag()) {
-    return true;
-  }
-
-  if (typeof window !== 'undefined') {
-    return isMockAuthHost(window.location.hostname);
-  }
-
-  return false;
-};
+/** Skip API login only when an env flag explicitly opts into mock auth. */
+export const isMockAuthEnabled = () => hasMockAuthEnvFlag();

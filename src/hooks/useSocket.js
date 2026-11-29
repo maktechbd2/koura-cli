@@ -1,5 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { socket } from '../services/socket';
+import { getAuthToken } from '../utils/authToken';
+
 
 export function useSocket({
   conversationId,
@@ -26,8 +28,8 @@ export function useSocket({
   const [socketError, setSocketError] = useState(null);
 
   useEffect(() => {
-    // Read token from localStorage (set by authSlice listener middleware)
-    const token = localStorage.getItem('token');
+    // Read token from JS cookie (set by authSlice listener middleware)
+    const token = getAuthToken();
     socket.auth = { token };
 
     const handleConnect = () => {
