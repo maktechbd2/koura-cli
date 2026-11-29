@@ -28,6 +28,7 @@ describe('customersDetailsUtils', () => {
       email: 'kenzi.lawson@example.com',
       phone: '(406) 555-0120',
       address: '220 Main Ave, Billings',
+      avatarUrl: null,
       bookingsCount: 19,
       revenueLabel: '$40,000',
     });

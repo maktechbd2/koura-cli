@@ -1,12 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { CUSTOMERS_COPY } from '../components/admin/customers/customersCopy';
 import {
   CUSTOMERS_PAGE_SIZE,
-  CUSTOMERS_SEED,
   CUSTOMERS_STATUS_OPTIONS,
 } from '../components/admin/customers/customersData';
-import { getCustomerDetailsById } from '../components/admin/customers/customersDetailsUtils';
+import { buildCustomerDetails } from '../components/admin/customers/customersDetailsUtils';
 import { CUSTOMERS_SUSPEND_COPY } from '../components/admin/customers/customersSuspendCopy';
 import { suspendCustomer } from '../components/admin/customers/customersSuspendUtils';
 import {
@@ -14,19 +13,66 @@ import {
   getCustomersSummary,
   getPaginationRangeLabel,
   getTotalPages,
-  paginateCustomers,
   updateCustomerStatus,
 } from '../components/admin/customers/customersUtils';
+import {
+  fetchAdminCustomerById,
+  fetchAdminCustomers,
+  updateAdminCustomerStatus,
+} from '../services/adminCustomers';
 
 const CUSTOMERS_STATUS_SUSPEND = 'suspend';
+const CUSTOMERS_STATUS_ACTIVE = 'active';
 
 const useAdminCustomers = () => {
-  const [customers, setCustomers] = useState(CUSTOMERS_SEED);
+  const [customers, setCustomers] = useState([]);
+  const [totalCustomers, setTotalCustomers] = useState(0);
   const [selectedStatusId, setSelectedStatusId] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [openActionMenuId, setOpenActionMenuId] = useState(null);
-  const [detailsCustomerId, setDetailsCustomerId] = useState(null);
+  const [customerDetails, setCustomerDetails] = useState(null);
   const [suspendCustomerId, setSuspendCustomerId] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadCustomers = async () => {
+      setIsLoading(true);
+
+      const result = await fetchAdminCustomers({
+        page: currentPage,
+        limit: CUSTOMERS_PAGE_SIZE,
+      });
+
+      if (!isActive) {
+        return;
+      }
+
+      if (result.error) {
+        setCustomers([]);
+        setTotalCustomers(0);
+        toast.error(
+          result.error?.data?.message ??
+            result.error?.message ??
+            CUSTOMERS_COPY.toasts.loadFailed,
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      setCustomers(result.customers);
+      setTotalCustomers(result.total);
+      setIsLoading(false);
+    };
+
+    loadCustomers();
+
+    return () => {
+      isActive = false;
+    };
+  }, [currentPage]);
 
   const filteredCustomers = useMemo(
     () => filterCustomersByStatus(customers, selectedStatusId),
@@ -34,23 +80,13 @@ const useAdminCustomers = () => {
   );
 
   const totalPages = useMemo(
-    () => getTotalPages(filteredCustomers.length, CUSTOMERS_PAGE_SIZE),
-    [filteredCustomers.length],
-  );
-
-  const paginatedCustomers = useMemo(
-    () => paginateCustomers(filteredCustomers, currentPage, CUSTOMERS_PAGE_SIZE),
-    [filteredCustomers, currentPage],
+    () => getTotalPages(totalCustomers, CUSTOMERS_PAGE_SIZE),
+    [totalCustomers],
   );
 
   const summarySubtitle = useMemo(
-    () => getCustomersSummary(customers).subtitle,
-    [customers],
-  );
-
-  const customerDetails = useMemo(
-    () => getCustomerDetailsById(detailsCustomerId, customers),
-    [customers, detailsCustomerId],
+    () => getCustomersSummary(totalCustomers).subtitle,
+    [totalCustomers],
   );
 
   const pagination = useMemo(
@@ -58,14 +94,14 @@ const useAdminCustomers = () => {
       rangeLabel: getPaginationRangeLabel(
         currentPage,
         CUSTOMERS_PAGE_SIZE,
-        filteredCustomers.length,
+        totalCustomers,
       ),
       canGoPrevious: currentPage > 1,
       canGoNext: currentPage < totalPages,
       onPrevious: () => setCurrentPage((page) => Math.max(1, page - 1)),
       onNext: () => setCurrentPage((page) => Math.min(totalPages, page + 1)),
     }),
-    [currentPage, filteredCustomers.length, totalPages],
+    [currentPage, totalCustomers, totalPages],
   );
 
   const handleStatusFilterChange = useCallback((event) => {
@@ -81,16 +117,26 @@ const useAdminCustomers = () => {
     setOpenActionMenuId(null);
   }, []);
 
-  const handleSeeDetails = useCallback((customerId) => {
+  const handleSeeDetails = useCallback(async (customerId) => {
     setOpenActionMenuId(null);
-    setDetailsCustomerId(customerId);
+
+    const { customer, error } = await fetchAdminCustomerById(customerId);
+
+    if (error || !customer) {
+      toast.error(
+        error?.data?.message ?? error?.message ?? CUSTOMERS_COPY.toasts.detailsFailed,
+      );
+      return;
+    }
+
+    setCustomerDetails(buildCustomerDetails(customer));
   }, []);
 
   const handleCloseDetails = useCallback(() => {
-    setDetailsCustomerId(null);
+    setCustomerDetails(null);
   }, []);
 
-  const handleStatusChange = useCallback((customerId, statusId) => {
+  const handleStatusChange = useCallback(async (customerId, statusId) => {
     setOpenActionMenuId(null);
 
     if (statusId === CUSTOMERS_STATUS_SUSPEND) {
@@ -98,30 +144,67 @@ const useAdminCustomers = () => {
       return;
     }
 
+    setIsUpdatingStatus(true);
+
+    const { error } = await updateAdminCustomerStatus(customerId, CUSTOMERS_STATUS_ACTIVE);
+
+    setIsUpdatingStatus(false);
+
+    if (error) {
+      toast.error(
+        error?.data?.message ?? error?.message ?? CUSTOMERS_COPY.toasts.statusFailed,
+      );
+      return;
+    }
+
     setCustomers((currentCustomers) =>
-      updateCustomerStatus(currentCustomers, customerId, statusId),
+      updateCustomerStatus(currentCustomers, customerId, CUSTOMERS_STATUS_ACTIVE),
     );
     toast.success(CUSTOMERS_COPY.toasts.statusUpdated);
   }, []);
 
   const handleCloseSuspend = useCallback(() => {
+    if (isUpdatingStatus) {
+      return;
+    }
+
     setSuspendCustomerId(null);
-  }, []);
+  }, [isUpdatingStatus]);
 
   const handleConfirmSuspend = useCallback(
-    (reason) => {
+    async (reason) => {
+      if (!suspendCustomerId || isUpdatingStatus) {
+        return;
+      }
+
+      setIsUpdatingStatus(true);
+
+      const { error } = await updateAdminCustomerStatus(
+        suspendCustomerId,
+        CUSTOMERS_STATUS_SUSPEND,
+      );
+
+      setIsUpdatingStatus(false);
+
+      if (error) {
+        toast.error(
+          error?.data?.message ?? error?.message ?? CUSTOMERS_COPY.toasts.statusFailed,
+        );
+        return;
+      }
+
       setCustomers((currentCustomers) =>
         suspendCustomer(currentCustomers, suspendCustomerId, reason),
       );
       setSuspendCustomerId(null);
       toast.success(CUSTOMERS_SUSPEND_COPY.successToast);
     },
-    [suspendCustomerId],
+    [isUpdatingStatus, suspendCustomerId],
   );
 
   return {
     copy: CUSTOMERS_COPY,
-    customers: paginatedCustomers,
+    customers: filteredCustomers,
     summarySubtitle,
     statusOptions: CUSTOMERS_STATUS_OPTIONS,
     selectedStatusId,
@@ -137,6 +220,8 @@ const useAdminCustomers = () => {
     isSuspendModalOpen: Boolean(suspendCustomerId),
     onCloseSuspend: handleCloseSuspend,
     onConfirmSuspend: handleConfirmSuspend,
+    isLoading,
+    isUpdatingStatus,
   };
 };
 

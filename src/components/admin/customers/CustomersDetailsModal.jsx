@@ -97,9 +97,17 @@ const CustomersDetailsModal = ({ details, onClose }) => {
         </button>
 
         <div className={CUSTOMERS_DETAILS_HEADER_CLASS}>
-          <div className={avatarClassName} aria-hidden="true">
-            {details.initials}
-          </div>
+          {details.avatarUrl ? (
+            <img
+              src={details.avatarUrl}
+              alt=""
+              className={`${avatarClassName} object-cover`}
+            />
+          ) : (
+            <div className={avatarClassName} aria-hidden="true">
+              {details.initials}
+            </div>
+          )}
           <h2 className={CUSTOMERS_DETAILS_NAME_CLASS}>{details.name}</h2>
           <CustomersDetailsStatusBadge statusId={details.statusId} />
         </div>

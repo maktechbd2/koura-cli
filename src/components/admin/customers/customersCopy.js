@@ -25,5 +25,8 @@ export const CUSTOMERS_COPY = {
   toasts: {
     seeDetails: 'Opening customer details.',
     statusUpdated: 'Customer status updated.',
+    statusFailed: 'Failed to update customer status.',
+    loadFailed: 'Failed to load customers.',
+    detailsFailed: 'Failed to load customer details.',
   },
 };

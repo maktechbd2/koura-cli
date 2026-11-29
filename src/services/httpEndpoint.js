@@ -20,6 +20,7 @@ export const API_ENDPOINTS = {
     CHANGE_PASSWORD: "/api/auth/change-password",
     LIST: "/api/users",
     BY_ID: (id) => `/api/users/${id}`,
+    STATUS: (id) => `/api/users/${id}/status`,
   },
 
 

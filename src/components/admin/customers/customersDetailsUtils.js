@@ -28,7 +28,8 @@ export const buildCustomerDetails = (customer) => {
     statusId: customer.statusId,
     email: customer.email,
     phone: customer.phone,
-    address: customer.address ?? CUSTOMERS_DETAILS_DEFAULT_ADDRESS,
+    address: customer.address || CUSTOMERS_DETAILS_DEFAULT_ADDRESS,
+    avatarUrl: customer.avatarUrl || null,
     bookingsCount: customer.bookingsCount ?? 0,
     revenueLabel: formatTotalBookingsPrice(customer.totalBookingsPrice),
   };

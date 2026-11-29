@@ -15,10 +15,16 @@ export const paginateCustomers = (customers, currentPage, pageSize) => {
   return customers.slice(startIndex, startIndex + pageSize);
 };
 
-export const getCustomersSummary = (customers) => ({
-  totalCustomers: customers.length,
-  subtitle: `${customers.length} customers`,
-});
+export const getCustomersSummary = (customersOrTotal) => {
+  const totalCustomers = Array.isArray(customersOrTotal)
+    ? customersOrTotal.length
+    : Number(customersOrTotal) || 0;
+
+  return {
+    totalCustomers,
+    subtitle: `${totalCustomers} customers`,
+  };
+};
 
 export const getPaginationRangeLabel = (currentPage, pageSize, totalItems) => {
   if (totalItems === 0) {
@@ -31,8 +37,23 @@ export const getPaginationRangeLabel = (currentPage, pageSize, totalItems) => {
   return `Showing ${start} to ${end} of ${totalItems} results`;
 };
 
-export const formatTotalBookingsPrice = (amount) =>
-  `$${amount.toLocaleString('en-US')}`;
+export const formatTotalBookingsPrice = (amount) => {
+  const value = Number(amount);
+
+  return `$${(Number.isFinite(value) ? value : 0).toLocaleString('en-US')}`;
+};
+
+export const CUSTOMERS_ID_DISPLAY_LENGTH = 5;
+
+export const formatCustomerId = (id, maxLength = CUSTOMERS_ID_DISPLAY_LENGTH) => {
+  const value = String(id || '');
+
+  if (value.length <= maxLength) {
+    return value;
+  }
+
+  return value.slice(-maxLength);
+};
 
 export const updateCustomerStatus = (customers, customerId, statusId) =>
   customers.map((customer) =>

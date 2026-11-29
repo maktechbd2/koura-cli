@@ -78,7 +78,7 @@ describe('CustomersView', () => {
     expect(within(table).getByText(CUSTOMERS_COPY.columns.phone)).toBeInTheDocument();
     expect(within(table).getByText(CUSTOMERS_COPY.columns.email)).toBeInTheDocument();
     expect(within(table).getByText(CUSTOMERS_COPY.columns.totalBookingsPrice)).toBeInTheDocument();
-    expect(within(table).getByText('CU-001')).toBeInTheDocument();
+    expect(within(table).getByText('U-001')).toBeInTheDocument();
     expect(within(table).getByText('Albert Flores')).toBeInTheDocument();
     expect(within(table).getByText('(907) 555-0101')).toBeInTheDocument();
     expect(within(table).getByText('felicia.reid@example.com')).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe('CustomersView', () => {
     const firstCard = screen.getByTestId('customers-card-CU-001');
 
     expect(cards).toBeInTheDocument();
-    expect(firstCard).toHaveTextContent('CU-001');
+    expect(firstCard).toHaveTextContent('U-001');
     expect(firstCard).toHaveTextContent('Albert Flores');
     expect(firstCard).toHaveTextContent('(907) 555-0101');
     expect(firstCard).toHaveTextContent(CUSTOMERS_COPY.columns.status);

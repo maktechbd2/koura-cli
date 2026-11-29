@@ -1,4 +1,4 @@
-import { formatTotalBookingsPrice } from './customersUtils';
+import { formatCustomerId, formatTotalBookingsPrice } from './customersUtils';
 import {
   CUSTOMERS_CARD_BODY_CLASS,
   CUSTOMERS_CARD_CLASS,
@@ -38,7 +38,9 @@ const CustomersCard = ({
   >
     <div className={CUSTOMERS_CARD_HEADER_CLASS}>
       <div className="min-w-0">
-        <p className={CUSTOMERS_CARD_ID_CLASS}>{customer.id}</p>
+        <p className={CUSTOMERS_CARD_ID_CLASS} title={customer.id}>
+          {formatCustomerId(customer.id)}
+        </p>
         <p className={CUSTOMERS_CARD_NAME_CLASS}>{customer.name}</p>
       </div>
       <CustomersRowActions

@@ -1,4 +1,4 @@
-import { formatTotalBookingsPrice } from './customersUtils';
+import { formatCustomerId, formatTotalBookingsPrice } from './customersUtils';
 import {
   CUSTOMERS_EMAIL_CLASS,
   CUSTOMERS_PHONE_CLASS,
@@ -20,7 +20,9 @@ const CustomersTableRow = ({
   onStatusChange,
 }) => (
   <tr className={CUSTOMERS_TABLE_ROW_CLASS}>
-    <td className={CUSTOMERS_TABLE_CELL_CLASS}>{customer.id}</td>
+    <td className={CUSTOMERS_TABLE_CELL_CLASS} title={customer.id}>
+      {formatCustomerId(customer.id)}
+    </td>
     <td className={CUSTOMERS_TABLE_CELL_CLASS}>{customer.name}</td>
     <td className={`${CUSTOMERS_TABLE_CELL_CLASS} ${CUSTOMERS_PHONE_CLASS}`}>{customer.phone}</td>
     <td className={`${CUSTOMERS_TABLE_CELL_CLASS} ${CUSTOMERS_EMAIL_CLASS}`}>{customer.email}</td>

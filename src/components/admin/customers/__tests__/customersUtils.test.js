@@ -1,5 +1,6 @@
 import {
   filterCustomersByStatus,
+  formatCustomerId,
   formatTotalBookingsPrice,
   getCustomersSummary,
   getPaginationRangeLabel,
@@ -52,6 +53,12 @@ describe('customersUtils', () => {
   it('formats total bookings price with commas', () => {
     expect(formatTotalBookingsPrice(1000)).toBe('$1,000');
     expect(formatTotalBookingsPrice(100089)).toBe('$100,089');
+  });
+
+  it('shows only the last 5 characters of a customer id', () => {
+    expect(formatCustomerId('cmww14vaz0001w5qkgxyovig6')).toBe('ovig6');
+    expect(formatCustomerId('CU-001')).toBe('U-001');
+    expect(formatCustomerId('CU-01')).toBe('CU-01');
   });
 
   it('updates customer status immutably', () => {
