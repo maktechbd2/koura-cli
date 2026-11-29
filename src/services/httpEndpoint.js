@@ -6,18 +6,22 @@ export const API_ENDPOINTS = {
     REFRESH: "/api/auth/refresh",
     ME: "/api/auth/me",
     FORGOT_PASSWORD: "/api/auth/forgot-password",
+    VERIFY_OTP: "/api/auth/verify-otp",
     RESET_PASSWORD: "/api/auth/reset-password",
+    CHANGE_PASSWORD: "/api/auth/change-password",
     VERIFY_EMAIL: "/api/auth/verify-email",
   },
+
 
 
   USERS: {
     PROFILE: "/api/users/profile",
     UPDATE_PROFILE: "/api/users/profile",
-    CHANGE_PASSWORD: "/api/users/change-password",
+    CHANGE_PASSWORD: "/api/auth/change-password",
     LIST: "/api/users",
     BY_ID: (id) => `/api/users/${id}`,
   },
+
 
 
   CONTACT: {

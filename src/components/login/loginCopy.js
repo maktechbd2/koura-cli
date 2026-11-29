@@ -36,7 +36,9 @@ export const LOGIN_COPY = {
     switchToCreateAction: 'Create your Account',
     switchToLoginPrompt: 'Already have an account?',
     switchToLoginAction: 'Sign in',
+    forgotPassword: 'Forgot password?',
   },
+
   validation: {
     nameRequired: 'Full name is required.',
     phoneRequired: 'Phone number is required.',

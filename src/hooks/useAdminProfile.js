@@ -10,8 +10,10 @@ import {
 import { extractAuthMeUser, normalizeAuthMeUser } from '../services/authMe';
 import { API_ENDPOINTS } from '../services/httpEndpoint';
 import { httpMethods } from '../services/httpMethods';
+import { changePassword } from '../services/authChangePassword';
 import { updateUserProfile } from '../services/userProfile';
 import { updateUser } from '../store/slices/authSlice';
+
 
 
 const EMPTY_ACCOUNT_ERRORS = { name: '', email: '' };
@@ -196,7 +198,7 @@ const useAdminProfile = () => {
 
 
   const handleChangePassword = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
       const nextErrors = validateProfilePassword(
         { currentPassword, newPassword, confirmPassword },
@@ -208,14 +210,32 @@ const useAdminProfile = () => {
         return;
       }
 
+      setIsSaving(true);
+
+      const { data, error } = await changePassword({
+        currentPassword: currentPassword.trim(),
+        newPassword: newPassword.trim(),
+        confirmPassword: confirmPassword.trim(),
+      });
+
+      setIsSaving(false);
+
+      if (error) {
+        toast.error(
+          error?.data?.message ?? error?.message ?? 'Failed to change password.',
+        );
+        return;
+      }
+
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setPasswordVisibility(DEFAULT_PASSWORD_VISIBILITY);
-      toast.success(PROFILE_COPY.toasts.passwordChanged);
+      toast.success(data?.message || PROFILE_COPY.toasts.passwordChanged);
     },
     [confirmPassword, currentPassword, newPassword],
   );
+
 
   return {
     copy: PROFILE_COPY,

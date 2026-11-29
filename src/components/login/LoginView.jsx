@@ -257,8 +257,10 @@ const LoginFormPanel = ({
   onTogglePasswordVisibility,
   onSwitchToCreateAccount,
   onSwitchToLogin,
+  onForgotPassword,
   onSubmit,
 }) => {
+
   const isCreateMode = authMode === LOGIN_AUTH_MODES.CREATE_ACCOUNT;
   const title = isCreateMode ? copy.form.createTitle : copy.form.title;
   const subtitle = isCreateMode ? copy.form.createSubtitle : copy.form.subtitle;
@@ -320,7 +322,20 @@ const LoginFormPanel = ({
               autoComplete={isCreateMode ? 'new-password' : 'current-password'}
             />
 
+            {!isCreateMode && onForgotPassword ? (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={onForgotPassword}
+                  className="cursor-pointer text-sm font-medium text-brand-orange transition-colors hover:text-brand-orange-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                >
+                  {copy.form.forgotPassword}
+                </button>
+              </div>
+            ) : null}
+
             <button type="submit" disabled={isLoading} className={LOGIN_SUBMIT_BUTTON_CLASS}>
+
               {isLoading ? (
                 <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
               ) : isCreateMode ? (

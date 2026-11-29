@@ -6,6 +6,7 @@ import {
   ACCOUNT_PASSWORD_FIELDS,
 } from '../components/account/accountData';
 import { hasChangePasswordInput } from '../components/account/accountUtils';
+import { changePassword } from '../services/authChangePassword';
 
 const createEmptyPasswordFields = () => ({
   [ACCOUNT_PASSWORD_FIELDS.CURRENT]: '',
@@ -22,6 +23,7 @@ const createInitialVisibility = () => ({
 const useChangePassword = () => {
   const [fields, setFields] = useState(createEmptyPasswordFields);
   const [visibility, setVisibility] = useState(createInitialVisibility);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handlePasswordChange = useCallback((field) => (event) => {
     setFields((currentFields) => ({
@@ -38,8 +40,8 @@ const useChangePassword = () => {
   }, []);
 
   const isPasswordSubmitDisabled = useMemo(
-    () => !hasChangePasswordInput(fields),
-    [fields],
+    () => isSubmitting || !hasChangePasswordInput(fields),
+    [fields, isSubmitting],
   );
 
   const resetPasswordFields = useCallback(() => {
@@ -48,26 +50,47 @@ const useChangePassword = () => {
   }, []);
 
   const handlePasswordSubmit = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
 
-      if (!fields[ACCOUNT_PASSWORD_FIELDS.CURRENT].trim()) {
+      const currentPassword = fields[ACCOUNT_PASSWORD_FIELDS.CURRENT].trim();
+      const newPassword = fields[ACCOUNT_PASSWORD_FIELDS.NEW].trim();
+      const confirmPassword = fields[ACCOUNT_PASSWORD_FIELDS.CONFIRM].trim();
+
+      if (!currentPassword) {
         toast.error(ACCOUNT_CONTENT.toasts.currentPasswordRequired);
         return;
       }
 
-      if (fields[ACCOUNT_PASSWORD_FIELDS.NEW].trim().length < ACCOUNT_MIN_PASSWORD_LENGTH) {
+      if (newPassword.length < ACCOUNT_MIN_PASSWORD_LENGTH) {
         toast.error(ACCOUNT_CONTENT.toasts.passwordTooShort);
         return;
       }
 
-      if (fields[ACCOUNT_PASSWORD_FIELDS.NEW] !== fields[ACCOUNT_PASSWORD_FIELDS.CONFIRM]) {
+      if (newPassword !== confirmPassword) {
         toast.error(ACCOUNT_CONTENT.toasts.passwordMismatch);
         return;
       }
 
+      setIsSubmitting(true);
+
+      const { data, error } = await changePassword({
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
+
+      setIsSubmitting(false);
+
+      if (error) {
+        toast.error(
+          error?.data?.message ?? error?.message ?? 'Failed to change password.',
+        );
+        return;
+      }
+
       resetPasswordFields();
-      toast.success(ACCOUNT_CONTENT.toasts.passwordChanged);
+      toast.success(data?.message || ACCOUNT_CONTENT.toasts.passwordChanged);
     },
     [fields, resetPasswordFields],
   );
@@ -76,6 +99,7 @@ const useChangePassword = () => {
     passwordFields: fields,
     passwordVisibility: visibility,
     isPasswordSubmitDisabled,
+    isSubmitting,
     passwordCopy: ACCOUNT_CONTENT.changePassword,
     handlePasswordChange,
     handleTogglePasswordVisibility,

@@ -1,7 +1,10 @@
-import React, { memo } from 'react';
+import React, { memo, useCallback } from 'react';
 import { Eye, EyeOff, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '../../config';
 import useGsapMountEnter from '../../hooks/useGsapMountEnter';
 import useServiceCreateAccount from '../../hooks/useServiceCreateAccount';
+
 import {
   MOUNT_ENTER_DURATION,
   MOUNT_ENTER_OFFSET,
@@ -146,6 +149,11 @@ const ModeLink = memo(({ label, actionLabel, onClick }) => (
 ModeLink.displayName = 'ModeLink';
 
 const ServiceDetailsCreateAccount = memo(({ onClose, onComplete }) => {
+  const navigate = useNavigate();
+  const onForgotPassword = useCallback(() => {
+    navigate(ROUTES.LOGIN, { state: { forgotPassword: true } });
+  }, [navigate]);
+
   const {
     fields,
     showPassword,
@@ -253,7 +261,7 @@ const ServiceDetailsCreateAccount = memo(({ onClose, onComplete }) => {
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => {}}
+                  onClick={onForgotPassword}
                   className="text-sm text-[#0160f2] hover:underline underline-offset-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0160f2] rounded"
                 >
                   {copy.forgotPassword}
