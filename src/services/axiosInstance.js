@@ -29,8 +29,18 @@ axiosInstance.interceptors.request.use(
     const locale = localStorage.getItem('locale') || 'en';
     config.headers['Accept-Language'] = locale;
 
+    // Let the browser set multipart boundary for FormData uploads.
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      if (config.headers && typeof config.headers.set === 'function') {
+        config.headers.set('Content-Type', false);
+      } else if (config.headers) {
+        delete config.headers['Content-Type'];
+      }
+    }
+
     return config;
   },
+
   (error) => {
     console.error('Request Error:', error);
     return Promise.reject(error);

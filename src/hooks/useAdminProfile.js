@@ -10,7 +10,9 @@ import {
 import { extractAuthMeUser, normalizeAuthMeUser } from '../services/authMe';
 import { API_ENDPOINTS } from '../services/httpEndpoint';
 import { httpMethods } from '../services/httpMethods';
+import { updateUserProfile } from '../services/userProfile';
 import { updateUser } from '../store/slices/authSlice';
+
 
 const EMPTY_ACCOUNT_ERRORS = { name: '', email: '' };
 const EMPTY_PASSWORD_ERRORS = {
@@ -31,8 +33,11 @@ const useAdminProfile = () => {
   const [displayName, setDisplayName] = useState('');
   const [displayEmail, setDisplayEmail] = useState('');
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState('');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -125,9 +130,10 @@ const useAdminProfile = () => {
       return;
     }
 
+    setAvatarFile(file);
     const objectUrl = URL.createObjectURL(file);
     setAvatarPreviewUrl((previousUrl) => {
-      if (previousUrl) {
+      if (previousUrl?.startsWith('blob:')) {
         URL.revokeObjectURL(previousUrl);
       }
       return objectUrl;
@@ -135,7 +141,7 @@ const useAdminProfile = () => {
   }, []);
 
   const handleUpdateProfile = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
       const nextErrors = validateProfileAccount({ name, email }, PROFILE_COPY);
       setAccountErrors(nextErrors);
@@ -146,21 +152,48 @@ const useAdminProfile = () => {
 
       const nextName = name.trim();
       const nextEmail = email.trim();
-      setName(nextName);
-      setEmail(nextEmail);
-      setDisplayName(nextName);
-      setDisplayEmail(nextEmail);
+      setIsSaving(true);
+
+      const { user, error } = await updateUserProfile({
+        fullName: nextName,
+        email: nextEmail,
+        avatarFile,
+      });
+
+      setIsSaving(false);
+
+      if (error) {
+        toast.error(
+          error?.data?.message ?? error?.message ?? 'Failed to update profile.',
+        );
+        return;
+      }
+
+      const resolvedName = user?.name || nextName;
+      const resolvedEmail = user?.email || nextEmail;
+      const resolvedAvatar = user?.avatarUrl || avatarPreviewUrl;
+
+      setName(resolvedName);
+      setEmail(resolvedEmail);
+      setDisplayName(resolvedName);
+      setDisplayEmail(resolvedEmail);
+      setAvatarPreviewUrl(resolvedAvatar || '');
+      setAvatarFile(null);
       dispatch(
-        updateUser({
-          name: nextName,
-          fullName: nextName,
-          email: nextEmail,
-        }),
+        updateUser(
+          user || {
+            name: resolvedName,
+            fullName: resolvedName,
+            email: resolvedEmail,
+            avatarUrl: resolvedAvatar || null,
+          },
+        ),
       );
       toast.success(PROFILE_COPY.toasts.profileUpdated);
     },
-    [dispatch, email, name],
+    [avatarFile, avatarPreviewUrl, dispatch, email, name],
   );
+
 
   const handleChangePassword = useCallback(
     (event) => {
@@ -188,6 +221,7 @@ const useAdminProfile = () => {
     copy: PROFILE_COPY,
     seo: PROFILE_COPY.seo,
     isLoading,
+    isSaving,
     loadError,
     displayName,
     displayEmail,

@@ -18,8 +18,10 @@ jest.mock('react-hot-toast', () => ({
 jest.mock('../../services/httpMethods', () => ({
   httpMethods: {
     get: jest.fn(),
+    patch: jest.fn(),
   },
 }));
+
 
 const ME_USER = {
   id: 'cmww14vaz0001w5qkgxyovig6',
@@ -49,7 +51,19 @@ describe('useAdminProfile', () => {
       data: { success: true, user: ME_USER },
       error: null,
     });
+    httpMethods.patch.mockResolvedValue({
+      data: {
+        success: true,
+        user: {
+          ...ME_USER,
+          fullName: 'Updated Industries',
+          email: 'updated@example.com',
+        },
+      },
+      error: null,
+    });
   });
+
 
   it('loads profile values from /api/auth/me', async () => {
     const { result } = renderHook(() => useAdminProfile(), {
@@ -99,15 +113,17 @@ describe('useAdminProfile', () => {
       result.current.onNameChange({ target: { value: 'Updated Industries' } });
       result.current.onEmailChange({ target: { value: 'updated@example.com' } });
     });
-    act(() => {
-      result.current.onUpdateProfile({ preventDefault: jest.fn() });
+    await act(async () => {
+      await result.current.onUpdateProfile({ preventDefault: jest.fn() });
     });
 
+    expect(httpMethods.patch).toHaveBeenCalled();
     expect(result.current.displayName).toBe('Updated Industries');
     expect(result.current.displayEmail).toBe('updated@example.com');
     expect(result.current.accountErrors).toEqual({ name: '', email: '' });
     expect(toast.success).toHaveBeenCalledWith(PROFILE_COPY.toasts.profileUpdated);
   });
+
 
   it('shows inline password errors and does not toast on mismatch', async () => {
     const { result } = renderHook(() => useAdminProfile(), {

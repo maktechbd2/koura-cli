@@ -29,7 +29,7 @@ module.exports = (env, argv) => {
   const devPort = parseInt(rawEnv.REACT_APP_DEV_PORT || '5173', 10);
 
   // Values injected into the HTML template for a dynamic Content Security Policy
-  const apiBase = rawEnv.REACT_APP_API_BASE_URL || 'https://backend.c4r.co.uk';
+  const apiBase = rawEnv.REACT_APP_API_BASE_URL || 'https://koura-api.maktechgroup.tech';
   const wsBase = apiBase.replace(/^https?/, (m) => (m === 'https' ? 'wss' : 'ws'));
   // Allow eval() in development for webpack source-map devtool
   const cspScriptSrc = isProd ? "'self'" : "'self' 'unsafe-eval'";

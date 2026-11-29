@@ -12,12 +12,13 @@ export const API_ENDPOINTS = {
 
 
   USERS: {
-    PROFILE: "/users/profile",
-    UPDATE_PROFILE: "/users/profile",
-    CHANGE_PASSWORD: "/users/change-password",
-    LIST: "/users",
-    BY_ID: (id) => `/users/${id}`,
+    PROFILE: "/api/users/profile",
+    UPDATE_PROFILE: "/api/users/profile",
+    CHANGE_PASSWORD: "/api/users/change-password",
+    LIST: "/api/users",
+    BY_ID: (id) => `/api/users/${id}`,
   },
+
 
   CONTACT: {
     SEND: "/contact",

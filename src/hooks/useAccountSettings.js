@@ -11,6 +11,7 @@ import {
 import { extractAuthMeUser, normalizeAuthMeUser } from '../services/authMe';
 import { API_ENDPOINTS } from '../services/httpEndpoint';
 import { httpMethods } from '../services/httpMethods';
+import { updateUserProfile } from '../services/userProfile';
 import { selectUser, updateUser } from '../store/slices/authSlice';
 
 const EMPTY_PROFILE = {
@@ -21,7 +22,6 @@ const EMPTY_PROFILE = {
   avatarUrl: null,
   avatarAlt: 'Profile photo',
 };
-
 
 const readAvatarPreview = (file, onLoad) => {
   const reader = new FileReader();
@@ -41,9 +41,11 @@ const useAccountSettings = () => {
   const authUserRef = useRef(authUser);
   const avatarInputRef = useRef(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [savedProfile, setSavedProfile] = useState(EMPTY_PROFILE);
   const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [avatarFile, setAvatarFile] = useState(null);
 
   authUserRef.current = authUser;
 
@@ -82,6 +84,7 @@ const useAccountSettings = () => {
       const nextProfile = buildAccountProfileFromUser(user);
       setSavedProfile(nextProfile);
       setProfile(nextProfile);
+      setAvatarFile(null);
       dispatch(updateUser(user));
       setIsLoading(false);
     };
@@ -92,7 +95,6 @@ const useAccountSettings = () => {
       isActive = false;
     };
   }, [dispatch]);
-
 
   const handleProfileChange = useCallback((field) => (event) => {
     setProfile((currentProfile) => ({
@@ -112,6 +114,7 @@ const useAccountSettings = () => {
       return;
     }
 
+    setAvatarFile(file);
     readAvatarPreview(file, (previewUrl) => {
       setProfile((currentProfile) => ({
         ...currentProfile,
@@ -121,7 +124,7 @@ const useAccountSettings = () => {
   }, []);
 
   const handleSaveProfile = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
 
       if (!profile.fullName?.trim()) {
@@ -134,23 +137,61 @@ const useAccountSettings = () => {
         return;
       }
 
-      const nextUser = buildAuthUserFromProfile(profile);
-      dispatch(updateUser(nextUser));
-      setSavedProfile(profile);
+      setIsSaving(true);
+
+      const { user, error } = await updateUserProfile({
+        fullName: profile.fullName,
+        email: profile.email,
+        phone: profile.phone,
+        address: profile.address,
+        avatarFile,
+      });
+
+      setIsSaving(false);
+
+      if (error) {
+        toast.error(
+          error?.data?.message ?? error?.message ?? 'Failed to update profile.',
+        );
+        return;
+      }
+
+      const nextProfile = user
+        ? buildAccountProfileFromUser(user)
+        : {
+            ...profile,
+            ...buildAuthUserFromProfile(profile),
+            fullName: profile.fullName.trim(),
+            avatarUrl: avatarFile ? profile.avatarUrl : profile.avatarUrl,
+          };
+
+      if (user) {
+        dispatch(updateUser(user));
+      } else {
+        dispatch(updateUser(buildAuthUserFromProfile(profile)));
+      }
+
+      setSavedProfile(nextProfile);
+      setProfile(nextProfile);
+      setAvatarFile(null);
       toast.success(ACCOUNT_CONTENT.toasts.profileSaved);
     },
-    [dispatch, profile],
+    [avatarFile, dispatch, profile],
   );
 
   const isSaveDisabled = useMemo(
-    () => isLoading || !hasAccountProfileChanges(profile, savedProfile),
-    [isLoading, profile, savedProfile],
+    () =>
+      isLoading ||
+      isSaving ||
+      (!avatarFile && !hasAccountProfileChanges(profile, savedProfile)),
+    [avatarFile, isLoading, isSaving, profile, savedProfile],
   );
 
   return {
     profile,
     avatarInputRef,
     isLoading,
+    isSaving,
     loadError,
     isSaveDisabled,
     profileCopy: ACCOUNT_CONTENT.accountSetting,
