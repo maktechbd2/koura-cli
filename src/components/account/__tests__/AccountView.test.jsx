@@ -3,13 +3,22 @@ import userEvent from '@testing-library/user-event';
 import AccountView from '../AccountView';
 import { ACCOUNT_CONTENT } from '../accountCopy';
 import {
-  ACCOUNT_DEFAULT_PROFILE,
+  ACCOUNT_EMPTY_PROFILE,
   ACCOUNT_PASSWORD_FIELDS,
   ACCOUNT_PROFILE_FIELDS,
 } from '../accountData';
 
+const SAMPLE_PROFILE = {
+  fullName: 'Jane Doe',
+  email: 'jane@test.com',
+  phone: '555-0100',
+  address: '12 Main St',
+  avatarUrl: null,
+  avatarAlt: 'Jane Doe profile photo',
+};
+
 const createAccountViewProps = (overrides = {}) => ({
-  profile: ACCOUNT_DEFAULT_PROFILE,
+  profile: SAMPLE_PROFILE,
   profileCopy: ACCOUNT_CONTENT.accountSetting,
   profileFields: ACCOUNT_PROFILE_FIELDS,
   passwordCopy: ACCOUNT_CONTENT.changePassword,
@@ -51,29 +60,32 @@ describe('AccountView', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders seeded profile values from the design', () => {
+  it('renders profile values from API-backed props', () => {
     render(<AccountView {...createAccountViewProps()} />);
 
     expect(screen.getByLabelText(ACCOUNT_CONTENT.accountSetting.fullNameLabel)).toHaveValue(
-      'Kevin Display name',
+      'Jane Doe',
     );
     expect(screen.getByLabelText(ACCOUNT_CONTENT.accountSetting.emailLabel)).toHaveValue(
-      'customer@gmail.com',
+      'jane@test.com',
     );
     expect(screen.getByLabelText(ACCOUNT_CONTENT.accountSetting.phoneLabel)).toHaveValue(
-      '+1-202-555-0118',
+      '555-0100',
     );
     expect(screen.getByLabelText(ACCOUNT_CONTENT.accountSetting.addressLabel)).toHaveValue(
-      ACCOUNT_DEFAULT_PROFILE.address,
+      '12 Main St',
     );
   });
 
-  it('uses responsive two-column layout classes', () => {
+  it('shows a user icon placeholder when avatarUrl is null', () => {
     const { container } = render(<AccountView {...createAccountViewProps()} />);
 
     expect(container.firstChild).toHaveClass('xl:grid-cols-2');
-    expect(screen.getByRole('img', { name: ACCOUNT_DEFAULT_PROFILE.avatarAlt })).toHaveClass(
+    expect(screen.getByRole('img', { name: SAMPLE_PROFILE.avatarAlt })).toHaveClass(
       'size-[176px]',
+    );
+    expect(screen.queryByRole('img', { name: SAMPLE_PROFILE.avatarAlt }).tagName).not.toBe(
+      'IMG',
     );
   });
 
@@ -122,7 +134,7 @@ describe('AccountView', () => {
         {...createAccountViewProps({
           isSaveDisabled: true,
           profile: {
-            ...ACCOUNT_DEFAULT_PROFILE,
+            ...ACCOUNT_EMPTY_PROFILE,
             fullName: 'kamrul',
             email: 'kamrul@gmail.com',
             phone: '',

@@ -73,11 +73,17 @@
   position: relative;
   flex-shrink: 0;
 }
-.account-avatar-image-wrap img {
+.account-avatar-image-wrap img,
+.account-avatar-image-wrap [role='img'] {
   width: 88px;
   height: 88px;
   border: 1px solid #e3e9e4;
 }
+.account-avatar-image-wrap [role='img'] svg {
+  width: 40px;
+  height: 40px;
+}
+
 .account-avatar-image-wrap button {
   width: 28px;
   height: 28px;
@@ -171,10 +177,16 @@
   .account-avatar-field {
     gap: 14px;
   }
-  .account-avatar-image-wrap img {
+  .account-avatar-image-wrap img,
+  .account-avatar-image-wrap [role='img'] {
     width: 72px;
     height: 72px;
   }
+  .account-avatar-image-wrap [role='img'] svg {
+    width: 32px;
+    height: 32px;
+  }
+
   .account-settings-grid button[type='submit'] {
     width: 100%;
   }

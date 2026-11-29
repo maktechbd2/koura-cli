@@ -1,5 +1,5 @@
 import {
-  ACCOUNT_DEFAULT_PROFILE,
+  ACCOUNT_EMPTY_PROFILE,
   ACCOUNT_MIN_PASSWORD_LENGTH,
   ACCOUNT_PASSWORD_FIELDS,
   ACCOUNT_PROFILE_FIELDS,
@@ -27,6 +27,10 @@ const splitFullName = (fullName = '') => {
 };
 
 const resolveFullName = (user) => {
+  if (user.fullName?.trim()) {
+    return user.fullName.trim();
+  }
+
   if (user.name?.trim()) {
     return user.name.trim();
   }
@@ -34,9 +38,10 @@ const resolveFullName = (user) => {
   return [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
 };
 
+
 export const buildAccountProfileFromUser = (user) => {
   if (!user) {
-    return { ...ACCOUNT_DEFAULT_PROFILE };
+    return { ...ACCOUNT_EMPTY_PROFILE };
   }
 
   const fullName = resolveFullName(user);
@@ -47,7 +52,7 @@ export const buildAccountProfileFromUser = (user) => {
     email: user.email || '',
     phone: user.phone || '',
     address: user.address || '',
-    avatarUrl: user.avatarUrl || ACCOUNT_DEFAULT_PROFILE.avatarUrl,
+    avatarUrl: user.avatarUrl || null,
     avatarAlt: `${displayName} profile photo`,
   };
 };

@@ -1,12 +1,16 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useDispatch } from 'react-redux';
 import { PROFILE_COPY } from '../components/admin/profile/profileCopy';
-import { PROFILE_SEED } from '../components/admin/profile/profileData';
 import {
   hasProfileErrors,
   validateProfileAccount,
   validateProfilePassword,
 } from '../components/admin/profile/profileUtils';
+import { extractAuthMeUser, normalizeAuthMeUser } from '../services/authMe';
+import { API_ENDPOINTS } from '../services/httpEndpoint';
+import { httpMethods } from '../services/httpMethods';
+import { updateUser } from '../store/slices/authSlice';
 
 const EMPTY_ACCOUNT_ERRORS = { name: '', email: '' };
 const EMPTY_PASSWORD_ERRORS = {
@@ -21,11 +25,14 @@ const DEFAULT_PASSWORD_VISIBILITY = {
 };
 
 const useAdminProfile = () => {
-  const [displayName, setDisplayName] = useState(PROFILE_SEED.displayName);
-  const [displayEmail, setDisplayEmail] = useState(PROFILE_SEED.displayEmail);
+  const dispatch = useDispatch();
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [displayEmail, setDisplayEmail] = useState('');
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState('');
-  const [name, setName] = useState(PROFILE_SEED.name);
-  const [email, setEmail] = useState(PROFILE_SEED.email);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -34,6 +41,51 @@ const useAdminProfile = () => {
   const [passwordVisibility, setPasswordVisibility] = useState(
     DEFAULT_PASSWORD_VISIBILITY,
   );
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadProfile = async () => {
+      setIsLoading(true);
+      setLoadError('');
+
+      const { data, error } = await httpMethods.get(API_ENDPOINTS.AUTH.ME);
+
+      if (!isActive) {
+        return;
+      }
+
+      if (error) {
+        setLoadError(
+          error?.data?.message ?? error?.message ?? 'Failed to load profile.',
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      const user = normalizeAuthMeUser(extractAuthMeUser(data));
+
+      if (!user) {
+        setLoadError('Failed to load profile.');
+        setIsLoading(false);
+        return;
+      }
+
+      setDisplayName(user.name);
+      setDisplayEmail(user.email);
+      setName(user.name);
+      setEmail(user.email);
+      setAvatarPreviewUrl(user.avatarUrl || '');
+      dispatch(updateUser(user));
+      setIsLoading(false);
+    };
+
+    loadProfile();
+
+    return () => {
+      isActive = false;
+    };
+  }, [dispatch]);
 
   const handleNameChange = useCallback((event) => {
     setName(event.target.value);
@@ -98,9 +150,16 @@ const useAdminProfile = () => {
       setEmail(nextEmail);
       setDisplayName(nextName);
       setDisplayEmail(nextEmail);
+      dispatch(
+        updateUser({
+          name: nextName,
+          fullName: nextName,
+          email: nextEmail,
+        }),
+      );
       toast.success(PROFILE_COPY.toasts.profileUpdated);
     },
-    [email, name],
+    [dispatch, email, name],
   );
 
   const handleChangePassword = useCallback(
@@ -128,6 +187,8 @@ const useAdminProfile = () => {
   return {
     copy: PROFILE_COPY,
     seo: PROFILE_COPY.seo,
+    isLoading,
+    loadError,
     displayName,
     displayEmail,
     avatarPreviewUrl,

@@ -1,19 +1,27 @@
 import React from 'react';
 import { configureStore } from '@reduxjs/toolkit';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ROUTES } from '../../../config';
+import { httpMethods } from '../../../services/httpMethods';
 import cartReducer from '../../../store/slices/cartSlice';
 import authReducer from '../../../store/slices/authSlice';
 import AccountContent from '../AccountContent';
 import HomeContent from '../../home/HomeContent';
 import { ACCOUNT_CONTENT } from '../accountCopy';
 
+
 jest.mock('react-hot-toast', () => ({
   success: jest.fn(),
   error: jest.fn(),
+}));
+
+jest.mock('../../../services/httpMethods', () => ({
+  httpMethods: {
+    get: jest.fn(),
+  },
 }));
 
 const authenticatedUser = {
@@ -25,6 +33,28 @@ const authenticatedUser = {
     address: '42 Service Lane',
     role: 'user',
   },
+};
+
+const toMeUser = (user) => {
+  if (!user) {
+    return {
+      fullName: 'Test User',
+      email: 'test@example.com',
+      phone: '555-0100',
+      address: '12 Test Street',
+      avatarUrl: null,
+      role: 'USER',
+    };
+  }
+
+  return {
+    fullName: user.fullName || user.name || '',
+    email: user.email || '',
+    phone: user.phone || '',
+    address: user.address || '',
+    avatarUrl: user.avatarUrl || null,
+    role: user.role || 'USER',
+  };
 };
 
 const createTestStore = (authOverrides = {}) =>
@@ -44,7 +74,15 @@ const createTestStore = (authOverrides = {}) =>
     },
   });
 
-const renderAccountPage = (initialPath = ROUTES.ACCOUNT, authOverrides = {}) => {
+const renderAccountPage = async (initialPath = ROUTES.ACCOUNT, authOverrides = {}) => {
+  httpMethods.get.mockResolvedValue({
+    data: {
+      success: true,
+      user: toMeUser(authOverrides.user),
+    },
+    error: null,
+  });
+
   const store = createTestStore(authOverrides);
 
   render(
@@ -57,12 +95,22 @@ const renderAccountPage = (initialPath = ROUTES.ACCOUNT, authOverrides = {}) => 
     </Provider>,
   );
 
+  await waitFor(() => {
+    expect(
+      screen.getByLabelText(ACCOUNT_CONTENT.accountSetting.fullNameLabel),
+    ).not.toHaveValue('');
+  });
+
   return store;
 };
 
 describe('AccountContent', () => {
-  it('renders account settings sections with shared landing chrome', () => {
-    renderAccountPage();
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('renders account settings sections with shared landing chrome', async () => {
+    await renderAccountPage();
 
     expect(
       screen.getByRole('region', { name: ACCOUNT_CONTENT.accountSetting.regionLabel }),
@@ -74,8 +122,8 @@ describe('AccountContent', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('highlights the Account navbar action on the account route', () => {
-    renderAccountPage(ROUTES.ACCOUNT, authenticatedUser);
+  it('highlights the Account navbar action on the account route', async () => {
+    await renderAccountPage(ROUTES.ACCOUNT, authenticatedUser);
 
     const accountLink = screen.getAllByRole('link', { name: 'Md Kamrul' })[0];
     expect(accountLink).toHaveClass('text-brand-orange');
@@ -83,7 +131,7 @@ describe('AccountContent', () => {
 
   it('updates profile fields when the user types', async () => {
     const user = userEvent.setup();
-    renderAccountPage();
+    await renderAccountPage();
 
     const fullNameInput = screen.getByLabelText(ACCOUNT_CONTENT.accountSetting.fullNameLabel);
     await user.clear(fullNameInput);
@@ -92,8 +140,8 @@ describe('AccountContent', () => {
     expect(fullNameInput).toHaveValue('Alex');
   });
 
-  it('shows the logged-in user details in account settings', () => {
-    renderAccountPage(ROUTES.ACCOUNT, authenticatedUser);
+  it('shows the logged-in user details in account settings', async () => {
+    await renderAccountPage(ROUTES.ACCOUNT, authenticatedUser);
 
     expect(screen.getByLabelText(ACCOUNT_CONTENT.accountSetting.fullNameLabel)).toHaveValue(
       'Md Kamrul',
@@ -109,8 +157,8 @@ describe('AccountContent', () => {
     );
   });
 
-  it('shows password placeholder from Figma for the new password field', () => {
-    renderAccountPage();
+  it('shows password placeholder from Figma for the new password field', async () => {
+    await renderAccountPage();
 
     expect(
       screen.getByPlaceholderText(ACCOUNT_CONTENT.changePassword.newPasswordPlaceholder),
@@ -119,7 +167,7 @@ describe('AccountContent', () => {
 
   it('enables Save Changes after any profile field is updated', async () => {
     const user = userEvent.setup();
-    renderAccountPage(ROUTES.ACCOUNT, {
+    await renderAccountPage(ROUTES.ACCOUNT, {
       isAuthenticated: true,
       user: {
         name: 'kamrul',
@@ -146,7 +194,7 @@ describe('AccountContent', () => {
 
   it('enables Change Password after typing in a password field', async () => {
     const user = userEvent.setup();
-    renderAccountPage(ROUTES.ACCOUNT, authenticatedUser);
+    await renderAccountPage(ROUTES.ACCOUNT, authenticatedUser);
 
     const passwordButton = screen.getByRole('button', {
       name: ACCOUNT_CONTENT.changePassword.submitButton,
@@ -168,6 +216,14 @@ describe('Account navbar integration', () => {
     const user = userEvent.setup();
     const store = createTestStore(authenticatedUser);
 
+    httpMethods.get.mockResolvedValue({
+      data: {
+        success: true,
+        user: toMeUser(authenticatedUser.user),
+      },
+      error: null,
+    });
+
     render(
       <Provider store={store}>
         <MemoryRouter initialEntries={[ROUTES.HOME]}>
@@ -182,8 +238,10 @@ describe('Account navbar integration', () => {
     const accountLinks = screen.getAllByRole('link', { name: 'Md Kamrul' });
     await user.click(accountLinks[0]);
 
-    expect(
-      screen.getByRole('region', { name: ACCOUNT_CONTENT.accountSetting.regionLabel }),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('region', { name: ACCOUNT_CONTENT.accountSetting.regionLabel }),
+      ).toBeInTheDocument();
+    });
   });
 });

@@ -1,7 +1,11 @@
-import { act, renderHook } from '@testing-library/react';
+import { configureStore } from '@reduxjs/toolkit';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import toast from 'react-hot-toast';
+import { Provider } from 'react-redux';
 import { PROFILE_COPY } from '../../components/admin/profile/profileCopy';
-import { PROFILE_SEED } from '../../components/admin/profile/profileData';
+import { API_ENDPOINTS } from '../../services/httpEndpoint';
+import { httpMethods } from '../../services/httpMethods';
+import authReducer from '../../store/slices/authSlice';
 import useAdminProfile from '../useAdminProfile';
 
 jest.mock('react-hot-toast', () => ({
@@ -11,26 +15,66 @@ jest.mock('react-hot-toast', () => ({
   },
 }));
 
+jest.mock('../../services/httpMethods', () => ({
+  httpMethods: {
+    get: jest.fn(),
+  },
+}));
+
+const ME_USER = {
+  id: 'cmww14vaz0001w5qkgxyovig6',
+  fullName: 'user123',
+  email: 'user123@gmail.com',
+  phone: '5550101234',
+  address: '12 Oak Street',
+  avatarUrl: null,
+  role: 'USER',
+  status: 'ACTIVE',
+  access: null,
+};
+
+const createWrapper = () => {
+  const store = configureStore({
+    reducer: { auth: authReducer },
+  });
+
+  const Wrapper = ({ children }) => <Provider store={store}>{children}</Provider>;
+  return Wrapper;
+};
+
 describe('useAdminProfile', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    httpMethods.get.mockResolvedValue({
+      data: { success: true, user: ME_USER },
+      error: null,
+    });
   });
 
-  it('seeds profile values from Figma data', () => {
-    const { result } = renderHook(() => useAdminProfile());
+  it('loads profile values from /api/auth/me', async () => {
+    const { result } = renderHook(() => useAdminProfile(), {
+      wrapper: createWrapper(),
+    });
 
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(httpMethods.get).toHaveBeenCalledWith(API_ENDPOINTS.AUTH.ME);
     expect(result.current.copy.title).toBe(PROFILE_COPY.title);
-    expect(result.current.displayName).toBe(PROFILE_SEED.displayName);
-    expect(result.current.displayEmail).toBe(PROFILE_SEED.displayEmail);
-    expect(result.current.name).toBe(PROFILE_SEED.name);
-    expect(result.current.email).toBe(PROFILE_SEED.email);
+    expect(result.current.displayName).toBe('user123');
+    expect(result.current.displayEmail).toBe('user123@gmail.com');
+    expect(result.current.name).toBe('user123');
+    expect(result.current.email).toBe('user123@gmail.com');
     expect(result.current.currentPassword).toBe('');
     expect(result.current.newPassword).toBe('');
     expect(result.current.confirmPassword).toBe('');
   });
 
-  it('shows inline account errors and does not toast on invalid update', () => {
-    const { result } = renderHook(() => useAdminProfile());
+  it('shows inline account errors and does not toast on invalid update', async () => {
+    const { result } = renderHook(() => useAdminProfile(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     act(() => {
       result.current.onNameChange({ target: { value: '' } });
@@ -44,8 +88,12 @@ describe('useAdminProfile', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('updates profile display values and toasts on valid save', () => {
-    const { result } = renderHook(() => useAdminProfile());
+  it('updates profile display values and toasts on valid save', async () => {
+    const { result } = renderHook(() => useAdminProfile(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     act(() => {
       result.current.onNameChange({ target: { value: 'Updated Industries' } });
@@ -61,8 +109,12 @@ describe('useAdminProfile', () => {
     expect(toast.success).toHaveBeenCalledWith(PROFILE_COPY.toasts.profileUpdated);
   });
 
-  it('shows inline password errors and does not toast on mismatch', () => {
-    const { result } = renderHook(() => useAdminProfile());
+  it('shows inline password errors and does not toast on mismatch', async () => {
+    const { result } = renderHook(() => useAdminProfile(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     act(() => {
       result.current.onCurrentPasswordChange({ target: { value: 'old-password' } });
@@ -79,8 +131,12 @@ describe('useAdminProfile', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('clears password fields and toasts on valid password change', () => {
-    const { result } = renderHook(() => useAdminProfile());
+  it('clears password fields and toasts on valid password change', async () => {
+    const { result } = renderHook(() => useAdminProfile(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     act(() => {
       result.current.onCurrentPasswordChange({ target: { value: 'old-password' } });
@@ -97,8 +153,12 @@ describe('useAdminProfile', () => {
     expect(toast.success).toHaveBeenCalledWith(PROFILE_COPY.toasts.passwordChanged);
   });
 
-  it('toggles password field visibility independently', () => {
-    const { result } = renderHook(() => useAdminProfile());
+  it('toggles password field visibility independently', async () => {
+    const { result } = renderHook(() => useAdminProfile(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     act(() => {
       result.current.onTogglePasswordVisibility('currentPassword');

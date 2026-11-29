@@ -1,11 +1,11 @@
-import { LANDING_ASSET_PATH } from '../home/landingData';
-
 export const ACCOUNT_ASSET_PATH = '/assets/account';
+
 
 export const ACCOUNT_CARD_MIN_HEIGHT_PX = 440;
 export const ACCOUNT_SECTION_HEADER_HEIGHT_PX = 52;
 export const ACCOUNT_INPUT_HEIGHT_PX = 44;
 export const ACCOUNT_AVATAR_SIZE_PX = 176;
+export const ACCOUNT_AVATAR_ICON_SIZE_PX = 72;
 export const ACCOUNT_CAMERA_BUTTON_SIZE_PX = 40;
 export const ACCOUNT_MIN_PASSWORD_LENGTH = 8;
 export const ACCOUNT_PASSWORD_TOGGLE_ICON_SIZE = 20;
@@ -36,8 +36,11 @@ export const ACCOUNT_PRIMARY_BUTTON_CLASS =
   'inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-[2px] bg-brand-orange px-6 text-sm font-bold uppercase tracking-[0.168px] text-white transition-colors hover:bg-brand-orange-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-[#f7c3ad] disabled:hover:bg-[#f7c3ad]';
 export const ACCOUNT_AVATAR_WRAP_CLASS = 'relative mx-auto shrink-0 lg:mx-0';
 export const ACCOUNT_AVATAR_IMAGE_CLASS = 'size-[176px] rounded-full object-cover';
+export const ACCOUNT_AVATAR_PLACEHOLDER_CLASS =
+  'flex size-[176px] items-center justify-center rounded-full border border-[#eef0f2] bg-[#e9eaeb]';
 export const ACCOUNT_CAMERA_BUTTON_CLASS =
   'absolute bottom-0 right-0 flex size-10 cursor-pointer items-center justify-center rounded-full border border-white bg-[#d9d9d9] text-[#191c1f] transition-colors hover:bg-[#cfcfcf] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange';
+
 export const ACCOUNT_PASSWORD_FIELD_WRAP_CLASS = 'relative';
 export const ACCOUNT_PASSWORD_TOGGLE_CLASS =
   'absolute top-1/2 right-[15px] -translate-y-1/2 cursor-pointer text-[#77878f] transition-colors hover:text-[#475156] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange';
@@ -55,11 +58,12 @@ export const ACCOUNT_PASSWORD_FIELDS = {
   CONFIRM: 'confirmPassword',
 };
 
-export const ACCOUNT_DEFAULT_PROFILE = {
-  fullName: 'Kevin Display name',
-  email: 'customer@gmail.com',
-  phone: '+1-202-555-0118',
-  address: 'Road No. 13/x, House no. 1320/C, Flat No. 5D',
-  avatarUrl: `${LANDING_ASSET_PATH}/article-plumbing.png`,
-  avatarAlt: 'Kevin Display name profile photo',
+export const ACCOUNT_EMPTY_PROFILE = {
+  fullName: '',
+  email: '',
+  phone: '',
+  address: '',
+  avatarUrl: null,
+  avatarAlt: 'Profile photo',
 };
+
