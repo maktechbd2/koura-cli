@@ -3,7 +3,8 @@ import toast from 'react-hot-toast';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LOGIN_COPY } from '../components/login/loginCopy';
-import { LOGIN_AUTH_MODES, USER_ROLES } from '../components/login/loginData';
+import { LOGIN_AUTH_MODES } from '../components/login/loginData';
+
 import {
   buildAuthUser,
   resolveLoginRole,
@@ -186,11 +187,20 @@ const useLogin = () => {
     setErrors({});
     setIsLoading(true);
 
-    const profile = { name, phone, address, email, role: USER_ROLES.USER };
+    const fullName = name.trim();
+    const profile = {
+      fullName,
+      phone: phone.trim(),
+      address: address.trim(),
+      email: email.trim(),
+    };
 
     try {
       const { data, error } = await httpMethods.post(API_ENDPOINTS.AUTH.REGISTER, {
-        ...profile,
+        fullName: profile.fullName,
+        phone: profile.phone,
+        address: profile.address,
+        email: profile.email,
         password,
       });
 
@@ -216,8 +226,11 @@ const useLogin = () => {
       completeAuth(
         buildAuthUser({
           ...apiUser,
-          ...profile,
-          name: apiUser.fullName || profile.name || apiUser.name,
+          email: profile.email,
+          phone: profile.phone,
+          address: profile.address,
+          role: resolveLoginRole(profile.email, apiUser),
+          name: apiUser.fullName || profile.fullName || apiUser.name,
         }),
         token,
         LOGIN_COPY.toasts.registerSuccess,
