@@ -189,6 +189,14 @@ describe('adminServices', () => {
     });
     expect(details.otherImages[0].previewUrl).toBe('https://example.com/gallery.avif');
     expect(details.galleryImages).toContain('https://example.com/gallery.avif');
+    expect(details.ratingSummary).toEqual({
+      score: 0,
+      totalLabel: '(0)',
+      filledStars: 0,
+      hasHalfStar: false,
+    });
+    expect(details.reviews).toEqual([]);
+    expect(details.ratingDistribution.every((row) => row.percent === 0)).toBe(true);
   });
 
   it('fetches a service by id from /api/services/:id', async () => {

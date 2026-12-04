@@ -5,6 +5,10 @@ import {
   ADMIN_SERVICE_FORM_SIZE_KEYS,
   ADMIN_SERVICE_FORM_TEXT_LINE_KEYS,
 } from '../components/admin/serviceForm/adminServiceFormData';
+import {
+  buildEmptyRatingDistribution,
+  buildRatingSummaryFromApi,
+} from '../components/admin/serviceDetails/adminServiceDetailsUtils';
 import { SERVICE_DETAILS_CONTENT } from '../components/serviceDetails/serviceDetailsCopy';
 import { SERVICE_PACKAGES } from '../components/serviceDetails/serviceDetailsData';
 import { POSTED_MEDIA_DEFAULT_IMAGE } from './postedMediaStore';
@@ -165,6 +169,9 @@ export const mapApiServiceToDetails = (service) => {
         isExisting: true,
       })),
     galleryImages: uniqueGalleryUrls,
+    ratingSummary: buildRatingSummaryFromApi(service.ratingAvg, service.ratingCount),
+    ratingDistribution: buildEmptyRatingDistribution(),
+    reviews: Array.isArray(service.reviews) ? service.reviews : [],
   };
 };
 

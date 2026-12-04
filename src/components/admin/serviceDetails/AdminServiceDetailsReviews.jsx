@@ -147,16 +147,20 @@ const AdminServiceDetailsReviews = memo(
         <h2 className="text-base font-semibold leading-6 text-[#191c1f]">
           {copy.reviews.feedbackTitle}
         </h2>
-        <div className="flex min-w-0 flex-col gap-5">
-          {reviews.map((review, reviewIndex) => (
-            <div key={review.id} className="min-w-0">
-              <ReviewItem review={review} copy={copy} />
-              {reviewIndex < reviews.length - 1 ? (
-                <hr className="mt-5 border-0 border-t border-[#e4e7e9]" />
-              ) : null}
-            </div>
-          ))}
-        </div>
+        {reviews.length === 0 ? (
+          <p className="text-sm leading-5 text-[#62748e]">{copy.reviews.emptyFeedback}</p>
+        ) : (
+          <div className="flex min-w-0 flex-col gap-5">
+            {reviews.map((review, reviewIndex) => (
+              <div key={review.id} className="min-w-0">
+                <ReviewItem review={review} copy={copy} />
+                {reviewIndex < reviews.length - 1 ? (
+                  <hr className="mt-5 border-0 border-t border-[#e4e7e9]" />
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   ),

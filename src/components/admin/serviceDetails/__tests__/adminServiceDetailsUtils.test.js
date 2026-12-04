@@ -5,7 +5,9 @@ import {
   ADMIN_SERVICE_DETAILS_REVIEWS,
 } from '../adminServiceDetailsData';
 import {
+  buildAdminServiceDetailsViewModel,
   buildAdminServiceGalleryImages,
+  buildRatingSummaryFromApi,
   getAdminServiceDetailsById,
   parseServiceRatingLabel,
 } from '../adminServiceDetailsUtils';
@@ -22,6 +24,40 @@ describe('adminServiceDetailsUtils', () => {
       scoreLabel: '4.9',
       countLabel: '(312)',
     });
+  });
+
+  it('builds rating summary from API ratingAvg and ratingCount', () => {
+    expect(buildRatingSummaryFromApi('0', 0)).toEqual({
+      score: 0,
+      totalLabel: '(0)',
+      filledStars: 0,
+      hasHalfStar: false,
+    });
+    expect(buildRatingSummaryFromApi('4.7', 12)).toEqual({
+      score: 4.7,
+      totalLabel: '(12)',
+      filledStars: 4,
+      hasHalfStar: true,
+    });
+  });
+
+  it('uses API rating fields instead of dummy reviews', () => {
+    const details = buildAdminServiceDetailsViewModel({
+      service: {
+        ...lightingService,
+        ratingAvg: '0',
+        ratingCount: 0,
+        image: lightingService.image,
+      },
+      galleryImages: [lightingService.image],
+      ratingSummary: buildRatingSummaryFromApi('0', 0),
+      ratingDistribution: [],
+      reviews: [],
+    });
+
+    expect(details.ratingSummary.score).toBe(0);
+    expect(details.ratingSummary.totalLabel).toBe('(0)');
+    expect(details.reviews).toEqual([]);
   });
 
   it('builds lighting gallery assets from the Figma service details set', () => {
