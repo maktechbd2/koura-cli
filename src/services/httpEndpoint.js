@@ -23,6 +23,11 @@ export const API_ENDPOINTS = {
     STATUS: (id) => `/api/users/${id}/status`,
   },
 
+  SETTINGS: {
+    MODERATORS: "/api/settings/moderators",
+    MODERATOR_BY_ID: (id) => `/api/settings/moderators/${id}`,
+  },
+
 
 
   CONTACT: {

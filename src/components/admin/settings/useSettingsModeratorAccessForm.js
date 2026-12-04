@@ -14,7 +14,7 @@ const useSettingsModeratorAccessForm = ({ moderator, onSave }) => {
     const draft = buildModeratorAccessDraft(moderator);
     setPermissionIds(draft.permissionIds);
     setStatus(draft.status);
-  }, [moderator.id, moderator.access, moderator.status]);
+  }, [moderator.id, moderator.access, moderator.permissionIds, moderator.status]);
 
   const handleTogglePermission = useCallback((permissionId) => {
     setPermissionIds((currentIds) => togglePermissionId(currentIds, permissionId));

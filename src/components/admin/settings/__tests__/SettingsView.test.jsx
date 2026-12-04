@@ -4,7 +4,6 @@ import SettingsView from '../SettingsView';
 import { SETTINGS_COPY } from '../settingsCopy';
 import { SETTINGS_MODERATOR_ACCESS_COPY } from '../settingsAccessCopy';
 import {
-  SETTINGS_MODERATORS_SEED,
   SETTINGS_MODERATORS_TABLE_CARD_CLASS,
   SETTINGS_MODERATORS_TABLE_MIN_WIDTH_PX,
   SETTINGS_MODERATOR_STATUS_ACTIVE,
@@ -12,6 +11,7 @@ import {
   SETTINGS_VIEWPORT,
 } from '../settingsData';
 import { SETTINGS_MODERATORS_CARDS_MEDIA_QUERY } from '../useSettingsModeratorCompactLayout';
+import { SETTINGS_MODERATORS_FIXTURE } from './settingsModeratorFixtures';
 
 const mockMatchMedia = (matchesCompactLayout) => {
   Object.defineProperty(window, 'matchMedia', {
@@ -31,24 +31,40 @@ const mockMatchMedia = (matchesCompactLayout) => {
 
 const createSettingsViewProps = (overrides = {}) => ({
   copy: SETTINGS_COPY,
-  inviteEmail: '',
-  inviteEmailError: '',
-  moderators: SETTINGS_MODERATORS_SEED,
-  moderatorCountLabel: SETTINGS_COPY.moderators.countLabel(SETTINGS_MODERATORS_SEED.length),
+  inviteForm: {
+    fullName: '',
+    email: '',
+    phone: '',
+    password: '',
+  },
+  inviteErrors: {
+    fullName: '',
+    email: '',
+    phone: '',
+    password: '',
+  },
+  isSendingInvite: false,
+  moderators: SETTINGS_MODERATORS_FIXTURE,
+  moderatorCountLabel: SETTINGS_COPY.moderators.countLabel(SETTINGS_MODERATORS_FIXTURE.length),
   pagination: {
     rangeLabel: 'Showing 1 to 7 of 7 results',
     canGoPrevious: false,
     canGoNext: false,
   },
-  onInviteEmailChange: jest.fn(),
+  onInviteFieldChange: jest.fn(),
   onSendInvite: jest.fn((event) => event.preventDefault()),
   onEditModerator: jest.fn(),
+  onViewModerator: jest.fn(),
   onPreviousPage: jest.fn(),
   onNextPage: jest.fn(),
   isAccessModalOpen: false,
   accessModerator: null,
   onCloseAccessModal: jest.fn(),
   onSaveModeratorAccess: jest.fn(),
+  isDetailsModalOpen: false,
+  detailsModerator: null,
+  isLoadingDetails: false,
+  onCloseDetailsModal: jest.fn(),
   ...overrides,
 });
 
@@ -69,29 +85,39 @@ describe('SettingsView', () => {
     expect(container.firstChild).toHaveClass(...SETTINGS_PAGE_CLASS.split(' '));
   });
 
-  it('renders the invite team card with email and send controls', () => {
+  it('renders the invite team card with moderator invite fields', () => {
     renderSettingsView();
 
     expect(screen.getByRole('heading', { level: 2, name: SETTINGS_COPY.invite.title })).toBeInTheDocument();
+    expect(screen.getByLabelText(SETTINGS_COPY.invite.fullNameLabel)).toBeInTheDocument();
     expect(screen.getByLabelText(SETTINGS_COPY.invite.emailLabel)).toBeInTheDocument();
+    expect(screen.getByLabelText(SETTINGS_COPY.invite.phoneLabel)).toBeInTheDocument();
+    expect(screen.getByLabelText(SETTINGS_COPY.invite.passwordLabel)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: SETTINGS_COPY.invite.sendLabel })).toBeInTheDocument();
   });
 
   it('shows an inline invite email error when provided', () => {
-    renderSettingsView({ inviteEmailError: SETTINGS_COPY.invite.emailInvalid });
+    renderSettingsView({
+      inviteErrors: {
+        fullName: '',
+        email: SETTINGS_COPY.invite.emailInvalid,
+        phone: '',
+        password: '',
+      },
+    });
 
     expect(screen.getByText(SETTINGS_COPY.invite.emailInvalid)).toBeInTheDocument();
   });
 
   it('wires invite form handlers', async () => {
     const user = userEvent.setup();
-    const onInviteEmailChange = jest.fn();
+    const onInviteFieldChange = jest.fn();
     const onSendInvite = jest.fn((event) => event.preventDefault());
 
-    renderSettingsView({ onInviteEmailChange, onSendInvite });
+    renderSettingsView({ onInviteFieldChange, onSendInvite });
 
     await user.type(screen.getByLabelText(SETTINGS_COPY.invite.emailLabel), 'a@b.com');
-    expect(onInviteEmailChange).toHaveBeenCalled();
+    expect(onInviteFieldChange).toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: SETTINGS_COPY.invite.sendLabel }));
     expect(onSendInvite).toHaveBeenCalled();
@@ -217,7 +243,7 @@ describe('SettingsView', () => {
     renderSettingsView({
       isAccessModalOpen: true,
       accessModerator: {
-        ...SETTINGS_MODERATORS_SEED[0],
+        ...SETTINGS_MODERATORS_FIXTURE[0],
         status: SETTINGS_MODERATOR_STATUS_ACTIVE,
       },
     });

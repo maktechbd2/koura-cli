@@ -10,21 +10,19 @@ export const getSelectedPermissionIds = (accessLabel) => {
   return permissionId ? [permissionId] : [];
 };
 
-export const buildModeratorAccessDraft = (moderator) => ({
-  moderatorId: moderator.id,
-  permissionIds: getSelectedPermissionIds(moderator.access),
-  status: moderator.status,
-});
+export const getAccessLabelFromPermissionIds = (permissionIds = []) => {
+  const labels = SETTINGS_MODERATOR_ACCESS_PERMISSIONS.filter((permission) =>
+    permissionIds.includes(permission.id),
+  ).map((permission) =>
+    permission.id === SETTINGS_MODERATOR_ACCESS_PERMISSION_OVERVIEW
+      ? SETTINGS_MODERATOR_ACCESS_SEED_OVERVIEW_LABEL
+      : permission.label,
+  );
 
-export const togglePermissionId = (permissionIds, permissionId) => {
-  if (permissionIds.includes(permissionId)) {
-    return permissionIds.filter((id) => id !== permissionId);
-  }
-
-  return [...permissionIds, permissionId];
+  return labels.join(', ');
 };
 
-export const getPrimaryAccessLabel = (permissionIds) => {
+export const getPrimaryAccessLabel = (permissionIds = []) => {
   const matchedPermission = SETTINGS_MODERATOR_ACCESS_PERMISSIONS.find((permission) =>
     permissionIds.includes(permission.id),
   );
@@ -40,15 +38,47 @@ export const getPrimaryAccessLabel = (permissionIds) => {
   return matchedPermission.label;
 };
 
-export const updateModeratorAccess = (moderators, { moderatorId, permissionIds, status }) =>
+export const buildModeratorAccessDraft = (moderator) => {
+  const permissionIds = Array.isArray(moderator?.permissionIds) && moderator.permissionIds.length
+    ? [...moderator.permissionIds]
+    : getSelectedPermissionIds(moderator?.access);
+
+  return {
+    moderatorId: moderator.id,
+    permissionIds,
+    status: moderator.status,
+  };
+};
+
+export const togglePermissionId = (permissionIds, permissionId) => {
+  if (permissionIds.includes(permissionId)) {
+    return permissionIds.filter((id) => id !== permissionId);
+  }
+
+  return [...permissionIds, permissionId];
+};
+
+export const updateModeratorAccess = (
+  moderators,
+  { moderatorId, permissionIds, status, accessKeys, moderator: nextModerator },
+) =>
   moderators.map((moderator) => {
     if (moderator.id !== moderatorId) {
       return moderator;
     }
 
+    if (nextModerator) {
+      return {
+        ...moderator,
+        ...nextModerator,
+      };
+    }
+
     return {
       ...moderator,
-      access: getPrimaryAccessLabel(permissionIds),
+      permissionIds: [...permissionIds],
+      accessKeys: Array.isArray(accessKeys) ? [...accessKeys] : moderator.accessKeys,
+      access: getAccessLabelFromPermissionIds(permissionIds),
       status,
     };
   });

@@ -102,7 +102,7 @@ export const selectIsAdmin = (state) => {
   }
 
   const role = String(user.role || '').toLowerCase();
-  if (role === 'admin') {
+  if (role === 'admin' || role === 'moderator') {
     return true;
   }
   if (role === 'user') {

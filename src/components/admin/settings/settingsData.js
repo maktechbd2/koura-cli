@@ -15,7 +15,7 @@ export const SETTINGS_MODERATOR_PAGE_SIZE = 7;
 export const SETTINGS_MODERATOR_STATUS_ACTIVE = 'active';
 export const SETTINGS_MODERATOR_STATUS_DISABLED = 'disabled';
 
-export const SETTINGS_MODERATOR_EDIT_ICON_SIZE_PX = 24;
+export const SETTINGS_MODERATOR_EDIT_ICON_SIZE_PX = 20;
 
 /** Cards for mobile → laptop; table only from desktop width. */
 export const SETTINGS_MODERATORS_CARDS_MAX_WIDTH_PX = SETTINGS_VIEWPORT.DESKTOP - 1;
@@ -25,27 +25,31 @@ export const SETTINGS_MODERATORS_TABLE_MIN_WIDTH_PX = 1109;
 /** Figma 352:8292 — page stack gap 30px */
 export const SETTINGS_PAGE_CLASS = 'flex w-full min-w-0 flex-col gap-[30px]';
 
-/** Figma 352:8300 — Invite your team card */
+/** Invite your team card — matches POST /api/settings/moderators fields */
 export const SETTINGS_INVITE_CARD_CLASS =
-  'flex w-fit max-w-full flex-col items-start justify-center gap-3 overflow-hidden rounded-2xl border border-solid border-[#e5e5e5] bg-white p-6 max-[425px]:w-full max-[425px]:p-4 max-[320px]:p-3';
+  'flex w-full max-w-[980px] flex-col items-stretch gap-4 overflow-hidden rounded-2xl border border-solid border-[#e5e5e5] bg-white p-6 max-[425px]:p-4 max-[320px]:p-3';
 
 export const SETTINGS_INVITE_TITLE_CLASS =
   'text-[32px] font-normal leading-10 text-[#f59e0b] max-[425px]:text-[28px] max-[425px]:leading-9';
 
 export const SETTINGS_INVITE_DESCRIPTION_CLASS =
-  'max-w-[593px] text-base font-normal leading-6 text-[#4c545c]';
+  'max-w-[640px] text-base font-normal leading-6 text-[#4c545c]';
 
 export const SETTINGS_INVITE_FORM_CLASS =
-  'flex w-fit max-w-full flex-row flex-wrap items-start gap-5 max-[425px]:w-full max-[425px]:flex-col max-[425px]:items-stretch';
+  'grid w-full grid-cols-1 gap-4 min-[768px]:grid-cols-2';
 
-export const SETTINGS_INVITE_FIELD_WRAP_CLASS =
-  'flex w-[475px] max-w-full shrink-0 flex-col gap-1 max-[425px]:w-full';
+export const SETTINGS_INVITE_FIELD_WRAP_CLASS = 'flex min-w-0 flex-col gap-1';
 
 export const SETTINGS_INVITE_FIELD_CLASS =
   'box-border w-full min-w-0 rounded-lg border-0 bg-[#fef5e7] px-2.5 py-2 text-sm font-normal leading-5 text-[#161d24] placeholder:text-[#979797] outline-none focus:ring-2 focus:ring-[#f59e0b]';
 
+export const SETTINGS_INVITE_ACTIONS_CLASS =
+  'flex w-full min-[768px]:col-span-2';
+
 export const SETTINGS_INVITE_BUTTON_CLASS =
-  'box-border inline-flex shrink-0 cursor-pointer items-center justify-center self-start rounded-lg border-0 bg-[#f59e0b] px-2.5 py-2 text-sm font-normal leading-5 text-[#fef5e7] transition hover:bg-[#e08e09] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 max-[425px]:w-full';
+  'box-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f59e0b] px-4 py-2.5 text-sm font-normal leading-5 text-[#fef5e7] transition hover:bg-[#e08e09] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 max-[425px]:w-full';
+
+export const SETTINGS_INVITE_PASSWORD_MIN_LENGTH = 8;
 
 export const SETTINGS_HEADER_TITLE_CLASS =
   'text-[36px] font-semibold leading-normal text-[#050609] max-[768px]:text-3xl max-[425px]:text-2xl';
@@ -74,12 +78,12 @@ export const SETTINGS_MODERATORS_TABLE_CLASS =
   'min-w-[1109px] w-full table-fixed text-left';
 
 export const SETTINGS_MODERATORS_TABLE_COLUMN_WIDTHS = [
-  '180px',
-  '135px',
-  '257px',
-  '257px',
-  '180px',
-  '100px',
+  '170px',
+  '140px',
+  '220px',
+  '240px',
+  '110px',
+  '120px',
 ];
 
 export const SETTINGS_MODERATORS_TABLE_HEAD_CLASS = 'bg-[#f6fbff]';
@@ -102,15 +106,22 @@ export const SETTINGS_MODERATORS_EMAIL_CELL_CLASS =
   `${SETTINGS_MODERATORS_TABLE_CELL_CLASS} text-[#373737] whitespace-nowrap`;
 
 export const SETTINGS_MODERATORS_ACCESS_CELL_CLASS =
-  `${SETTINGS_MODERATORS_TABLE_CELL_CLASS} text-[#161d24] whitespace-nowrap`;
+  `${SETTINGS_MODERATORS_TABLE_CELL_CLASS} max-w-0 overflow-hidden text-[#161d24]`;
+
+export const SETTINGS_MODERATORS_ACCESS_TEXT_CLASS =
+  'block truncate text-sm leading-5 text-[#161d24]';
 
 export const SETTINGS_MODERATORS_STATUS_CELL_CLASS =
   `${SETTINGS_MODERATORS_TABLE_CELL_CLASS} whitespace-nowrap`;
 
-export const SETTINGS_MODERATORS_ACTION_CELL_CLASS = SETTINGS_MODERATORS_TABLE_CELL_CLASS;
+export const SETTINGS_MODERATORS_ACTION_CELL_CLASS =
+  `${SETTINGS_MODERATORS_TABLE_CELL_CLASS} whitespace-nowrap`;
+
+export const SETTINGS_MODERATORS_ACTION_GROUP_CLASS =
+  'inline-flex items-center gap-1';
 
 export const SETTINGS_MODERATORS_EDIT_BUTTON_CLASS =
-  'inline-flex cursor-pointer items-center justify-center rounded-md text-[#373737] transition-colors hover:bg-[#f5f6f7] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange';
+  'inline-flex cursor-pointer items-center justify-center rounded-md p-1 text-[#373737] transition-colors hover:bg-[#f5f6f7] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange';
 
 export const SETTINGS_MODERATORS_STATUS_BADGE_BASE_CLASS =
   'inline-flex h-[22px] items-center justify-center rounded-[55px] px-[9px] py-[3px] text-xs font-medium capitalize leading-4';
@@ -153,66 +164,6 @@ export const SETTINGS_MODERATORS_PAGINATION_CLASS =
 
 export const SETTINGS_MODERATORS_PAGINATION_BUTTON_CLASS =
   'cursor-pointer rounded-xl border border-brand-orange px-3 py-1.5 text-sm font-medium capitalize text-brand-orange transition-colors hover:bg-[#fff1eb] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:cursor-not-allowed disabled:opacity-50 min-[376px]:px-3.5 min-[426px]:px-4 min-[426px]:py-2 min-[426px]:text-base';
-
-/** Figma Moderator Management seed rows */
-export const SETTINGS_MODERATORS_SEED = [
-  {
-    id: 'albert-flores',
-    name: 'Albert Flores',
-    phone: '(239) 555-0108',
-    email: 'curtis.weaver@example.com',
-    access: 'Dashboard/ Overview',
-    status: SETTINGS_MODERATOR_STATUS_ACTIVE,
-  },
-  {
-    id: 'marvin-mckinney',
-    name: 'Marvin McKinney',
-    phone: '(406) 555-0120',
-    email: 'tanya.hill@example.com',
-    access: 'Bookings',
-    status: SETTINGS_MODERATOR_STATUS_ACTIVE,
-  },
-  {
-    id: 'dianne-russell',
-    name: 'Dianne Russell',
-    phone: '(316) 555-0116',
-    email: 'michelle.rivera@example.com',
-    access: 'Customers',
-    status: SETTINGS_MODERATOR_STATUS_ACTIVE,
-  },
-  {
-    id: 'cameron-williamson',
-    name: 'Cameron Williamson',
-    phone: '(219) 555-0114',
-    email: 'tim.jennings@example.com',
-    access: 'Services',
-    status: SETTINGS_MODERATOR_STATUS_ACTIVE,
-  },
-  {
-    id: 'robert-fox',
-    name: 'Robert Fox',
-    phone: '(629) 555-0129',
-    email: 'felicia.reid@example.com',
-    access: 'Categories Management',
-    status: SETTINGS_MODERATOR_STATUS_ACTIVE,
-  },
-  {
-    id: 'jane-cooper',
-    name: 'Jane Cooper',
-    phone: '(702) 555-0122',
-    email: 'dolores.chambers@example.com',
-    access: 'Reviews',
-    status: SETTINGS_MODERATOR_STATUS_ACTIVE,
-  },
-  {
-    id: 'brooklyn-simmons',
-    name: 'Brooklyn Simmons',
-    phone: '(225) 555-0118',
-    email: 'debra.holt@example.com',
-    access: 'Blog Post',
-    status: SETTINGS_MODERATOR_STATUS_DISABLED,
-  },
-];
 
 export const getModeratorStatusLabel = (status, copy = SETTINGS_COPY) =>
   status === SETTINGS_MODERATOR_STATUS_ACTIVE

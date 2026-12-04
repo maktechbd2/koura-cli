@@ -7,12 +7,15 @@ import { ROUTES } from '../../../../../config';
 import authReducer from '../../../../../store/slices/authSlice';
 import { SIDEBAR_NAV_GROUPS, SIDEBAR_COPY } from '../sidebarNav';
 
-const renderSidebar = (initialPath = ROUTES.ADMIN_CATEGORIES) => {
+const renderSidebar = (
+  initialPath = ROUTES.ADMIN_CATEGORIES,
+  user = { name: 'Atik Adnan', email: 'atik@example.com', role: 'admin' },
+) => {
   const store = configureStore({
     reducer: { auth: authReducer },
     preloadedState: {
       auth: {
-        user: { name: 'Atik Adnan', email: 'atik@example.com' },
+        user,
         token: 'token',
         isAuthenticated: true,
       },
@@ -89,5 +92,22 @@ describe('Sidebar Figma navigation', () => {
       'Blog Post',
       'Ads Management',
     ]);
+  });
+
+  it('shows only granted pages for moderators', () => {
+    renderSidebar(ROUTES.ADMIN_REVIEWS, {
+      name: 'Est sit',
+      email: 'mod@test.com',
+      role: 'moderator',
+      access: ['OVERVIEW', 'REVIEWS', 'SUPPORT'],
+    });
+
+    expect(screen.getByRole('link', { name: /Overview/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Reviews/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Support/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Profile/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Settings/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Customers/i })).not.toBeInTheDocument();
+    expect(screen.getByText(SIDEBAR_COPY.moderatorRole)).toBeInTheDocument();
   });
 });

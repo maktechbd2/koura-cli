@@ -1,4 +1,9 @@
 import { ROUTES } from '../../config';
+import {
+  canAccessAdminPath,
+  getDefaultAdminPathForUser,
+  normalizeUserAccess,
+} from '../../utils/adminAccess';
 import { LOGIN_COPY } from './loginCopy';
 import {
   LOGIN_EMAIL_REGEX,
@@ -6,14 +11,13 @@ import {
 } from './loginData';
 
 export const isAdminUser = (user) => {
-
   if (!user) {
     return false;
   }
 
   const role = String(user.role || '').toLowerCase();
 
-  if (role === USER_ROLES.ADMIN) {
+  if (role === USER_ROLES.ADMIN || role === USER_ROLES.MODERATOR) {
     return true;
   }
 
@@ -27,7 +31,11 @@ export const isAdminUser = (user) => {
 export const resolveLoginRole = (email, apiUser) => {
   const apiRole = String(apiUser?.role || '').toLowerCase();
 
-  if (apiRole === USER_ROLES.ADMIN || apiRole === USER_ROLES.USER) {
+  if (
+    apiRole === USER_ROLES.ADMIN ||
+    apiRole === USER_ROLES.MODERATOR ||
+    apiRole === USER_ROLES.USER
+  ) {
     return apiRole;
   }
 
@@ -39,20 +47,21 @@ export const resolveLoginRole = (email, apiUser) => {
   return USER_ROLES.USER;
 };
 
-export const buildAuthUser = ({ email, name, role, ...rest }) => ({
+export const buildAuthUser = ({ email, name, role, access, ...rest }) => ({
+  ...rest,
   email,
   name: name?.trim() || email.split('@')[0],
   role,
-  ...rest,
+  access: normalizeUserAccess(access ?? rest.access),
 });
 
 export const resolvePostLoginPath = (user, fromPath) => {
   if (isAdminUser(user)) {
-    if (fromPath?.startsWith(ROUTES.ADMIN)) {
+    if (fromPath?.startsWith(ROUTES.ADMIN) && canAccessAdminPath(user, fromPath)) {
       return fromPath;
     }
 
-    return ROUTES.ADMIN_DASHBOARD;
+    return getDefaultAdminPathForUser(user);
   }
 
   if (fromPath && !fromPath.startsWith(ROUTES.ADMIN)) {

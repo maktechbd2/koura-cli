@@ -118,7 +118,7 @@ const MobileMenu = memo(({ isOpen, onClose, onChatClick }) => {
               </button>
             ) : null}
 
-            {isAuthenticated ? (
+            {isAuthenticated && !isAdmin ? (
               <Link
                 to={ROUTES.ACCOUNT}
                 onClick={onClose}
@@ -131,10 +131,12 @@ const MobileMenu = memo(({ isOpen, onClose, onChatClick }) => {
               </Link>
             ) : null}
 
-            <Link to={ROUTES.ORDERS} onClick={onClose} className={ACTION_TILE_CLASS}>
-              <Package size={ACTION_ICON_SIZE} aria-hidden="true" />
-              {header.order}
-            </Link>
+            {!isAdmin ? (
+              <Link to={ROUTES.ORDERS} onClick={onClose} className={ACTION_TILE_CLASS}>
+                <Package size={ACTION_ICON_SIZE} aria-hidden="true" />
+                {header.order}
+              </Link>
+            ) : null}
 
             <button type="button" onClick={onChatClick} className={ACTION_TILE_CLASS}>
               <MessageCircle size={ACTION_ICON_SIZE} aria-hidden="true" />

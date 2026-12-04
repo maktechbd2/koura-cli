@@ -22,7 +22,7 @@ describe('settingsAccessUtils', () => {
       'Reviews',
       'Blog Post',
       'Ads Management',
-      'Message',
+      'Support',
     ]);
   });
 
@@ -80,7 +80,8 @@ describe('settingsAccessUtils', () => {
     expect(next[0]).toEqual({
       id: 'albert-flores',
       name: 'Albert Flores',
-      access: 'Bookings',
+      access: 'Bookings, Reviews',
+      permissionIds: ['bookings', 'reviews'],
       status: SETTINGS_MODERATOR_STATUS_DISABLED,
     });
     expect(next[1]).toBe(moderators[1]);

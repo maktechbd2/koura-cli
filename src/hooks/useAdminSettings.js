@@ -1,39 +1,85 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { SETTINGS_COPY } from '../components/admin/settings/settingsCopy';
-import {
-  SETTINGS_MODERATOR_PAGE_SIZE,
-  SETTINGS_MODERATORS_SEED,
-} from '../components/admin/settings/settingsData';
+import { SETTINGS_MODERATOR_PAGE_SIZE } from '../components/admin/settings/settingsData';
 import { updateModeratorAccess } from '../components/admin/settings/settingsAccessUtils';
 import {
+  EMPTY_INVITE_ERRORS,
+  EMPTY_INVITE_FORM,
   getModeratorCountLabel,
   getPaginationRangeLabel,
   getTotalPages,
-  paginateModerators,
-  validateInviteEmail,
+  hasInviteErrors,
+  validateInviteForm,
 } from '../components/admin/settings/settingsUtils';
+import {
+  fetchAdminModeratorById,
+  fetchAdminModerators,
+  inviteAdminModerator,
+  updateAdminModeratorAccess,
+} from '../services/adminSettings';
 
 const useAdminSettings = () => {
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteEmailError, setInviteEmailError] = useState('');
-  const [moderators, setModerators] = useState(SETTINGS_MODERATORS_SEED);
+  const [inviteForm, setInviteForm] = useState(EMPTY_INVITE_FORM);
+  const [inviteErrors, setInviteErrors] = useState(EMPTY_INVITE_ERRORS);
+  const [isSendingInvite, setIsSendingInvite] = useState(false);
+  const [moderators, setModerators] = useState([]);
+  const [totalModerators, setTotalModerators] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [accessModeratorId, setAccessModeratorId] = useState(null);
+  const [detailsModerator, setDetailsModerator] = useState(null);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSavingAccess, setIsSavingAccess] = useState(false);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadModerators = async () => {
+      setIsLoading(true);
+
+      const result = await fetchAdminModerators({
+        page: currentPage,
+        limit: SETTINGS_MODERATOR_PAGE_SIZE,
+      });
+
+      if (!isActive) {
+        return;
+      }
+
+      if (result.error) {
+        setModerators([]);
+        setTotalModerators(0);
+        toast.error(
+          result.error?.data?.message ??
+            result.error?.message ??
+            SETTINGS_COPY.toasts.loadFailed,
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      setModerators(result.moderators);
+      setTotalModerators(result.total);
+      setIsLoading(false);
+    };
+
+    loadModerators();
+
+    return () => {
+      isActive = false;
+    };
+  }, [currentPage]);
 
   const totalPages = useMemo(
-    () => getTotalPages(moderators.length, SETTINGS_MODERATOR_PAGE_SIZE),
-    [moderators.length],
-  );
-
-  const paginatedModerators = useMemo(
-    () => paginateModerators(moderators, currentPage, SETTINGS_MODERATOR_PAGE_SIZE),
-    [moderators, currentPage],
+    () => getTotalPages(totalModerators, SETTINGS_MODERATOR_PAGE_SIZE),
+    [totalModerators],
   );
 
   const moderatorCountLabel = useMemo(
-    () => getModeratorCountLabel(moderators.length, SETTINGS_COPY),
-    [moderators.length],
+    () => getModeratorCountLabel(totalModerators, SETTINGS_COPY),
+    [totalModerators],
   );
 
   const pagination = useMemo(
@@ -41,12 +87,12 @@ const useAdminSettings = () => {
       rangeLabel: getPaginationRangeLabel(
         currentPage,
         SETTINGS_MODERATOR_PAGE_SIZE,
-        moderators.length,
+        totalModerators,
       ),
       canGoPrevious: currentPage > 1,
       canGoNext: currentPage < totalPages,
     }),
-    [currentPage, moderators.length, totalPages],
+    [currentPage, totalModerators, totalPages],
   );
 
   const accessModerator = useMemo(
@@ -54,25 +100,59 @@ const useAdminSettings = () => {
     [accessModeratorId, moderators],
   );
 
-  const handleInviteEmailChange = useCallback((event) => {
-    setInviteEmail(event.target.value);
-    setInviteEmailError('');
+  const handleInviteFieldChange = useCallback((event) => {
+    const { name, value } = event.target;
+
+    setInviteForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
+    setInviteErrors((current) => ({
+      ...current,
+      [name]: '',
+    }));
   }, []);
 
   const handleSendInvite = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
-      const error = validateInviteEmail(inviteEmail, SETTINGS_COPY);
-      if (error) {
-        setInviteEmailError(error);
+
+      const errors = validateInviteForm(inviteForm, SETTINGS_COPY);
+      if (hasInviteErrors(errors)) {
+        setInviteErrors(errors);
         return;
       }
 
-      setInviteEmail('');
-      setInviteEmailError('');
-      toast.success(SETTINGS_COPY.toasts.inviteSent);
+      setIsSendingInvite(true);
+
+      const { moderator, message, error } = await inviteAdminModerator(inviteForm);
+
+      setIsSendingInvite(false);
+
+      if (error) {
+        toast.error(
+          error?.data?.message ?? error?.message ?? SETTINGS_COPY.toasts.inviteFailed,
+        );
+        return;
+      }
+
+      setInviteForm(EMPTY_INVITE_FORM);
+      setInviteErrors(EMPTY_INVITE_ERRORS);
+
+      if (moderator && currentPage === 1) {
+        setModerators((current) => [
+          moderator,
+          ...current.filter((item) => item.id !== moderator.id),
+        ].slice(0, SETTINGS_MODERATOR_PAGE_SIZE));
+        setTotalModerators((count) => count + 1);
+      } else if (moderator) {
+        setCurrentPage(1);
+        setTotalModerators((count) => count + 1);
+      }
+
+      toast.success(message || SETTINGS_COPY.toasts.inviteSent);
     },
-    [inviteEmail],
+    [currentPage, inviteForm],
   );
 
   const handlePreviousPage = useCallback(() => {
@@ -87,32 +167,96 @@ const useAdminSettings = () => {
     setAccessModeratorId(moderatorId);
   }, []);
 
-  const handleCloseAccessModal = useCallback(() => {
-    setAccessModeratorId(null);
+  const handleViewModerator = useCallback(async (moderatorId) => {
+    setIsDetailsModalOpen(true);
+    setIsLoadingDetails(true);
+    setDetailsModerator(null);
+
+    const { moderator, error } = await fetchAdminModeratorById(moderatorId);
+
+    setIsLoadingDetails(false);
+
+    if (error || !moderator) {
+      setIsDetailsModalOpen(false);
+      toast.error(
+        error?.data?.message ?? error?.message ?? SETTINGS_COPY.toasts.detailsFailed,
+      );
+      return;
+    }
+
+    setDetailsModerator(moderator);
   }, []);
 
-  const handleSaveModeratorAccess = useCallback((payload) => {
-    setModerators((currentModerators) => updateModeratorAccess(currentModerators, payload));
+  const handleCloseDetailsModal = useCallback(() => {
+    setIsDetailsModalOpen(false);
+    setDetailsModerator(null);
+    setIsLoadingDetails(false);
+  }, []);
+
+  const handleCloseAccessModal = useCallback(() => {
+    if (isSavingAccess) {
+      return;
+    }
+
+    setAccessModeratorId(null);
+  }, [isSavingAccess]);
+
+  const handleSaveModeratorAccess = useCallback(async (payload) => {
+    if (isSavingAccess) {
+      return;
+    }
+
+    setIsSavingAccess(true);
+
+    const { moderator, error } = await updateAdminModeratorAccess(payload.moderatorId, {
+      permissionIds: payload.permissionIds,
+      status: payload.status,
+    });
+
+    setIsSavingAccess(false);
+
+    if (error) {
+      toast.error(
+        error?.data?.message ?? error?.message ?? SETTINGS_COPY.toasts.accessFailed,
+      );
+      return;
+    }
+
+    setModerators((currentModerators) =>
+      updateModeratorAccess(currentModerators, {
+        ...payload,
+        accessKeys: moderator?.accessKeys,
+        moderator,
+      }),
+    );
     setAccessModeratorId(null);
     toast.success(SETTINGS_COPY.toasts.accessSaved);
-  }, []);
+  }, [isSavingAccess]);
 
   return {
     copy: SETTINGS_COPY,
-    inviteEmail,
-    inviteEmailError,
-    moderators: paginatedModerators,
+    inviteForm,
+    inviteErrors,
+    isSendingInvite,
+    moderators,
     moderatorCountLabel,
     pagination,
-    onInviteEmailChange: handleInviteEmailChange,
+    onInviteFieldChange: handleInviteFieldChange,
     onSendInvite: handleSendInvite,
     onPreviousPage: handlePreviousPage,
     onNextPage: handleNextPage,
     onEditModerator: handleEditModerator,
+    onViewModerator: handleViewModerator,
     isAccessModalOpen: Boolean(accessModerator),
     accessModerator,
     onCloseAccessModal: handleCloseAccessModal,
     onSaveModeratorAccess: handleSaveModeratorAccess,
+    isDetailsModalOpen,
+    detailsModerator,
+    isLoadingDetails,
+    onCloseDetailsModal: handleCloseDetailsModal,
+    isLoading,
+    isSavingAccess,
   };
 };
 

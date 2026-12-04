@@ -20,6 +20,7 @@ const SettingsModeratorManagement = memo(
     moderatorCountLabel,
     pagination,
     onEditModerator,
+    onViewModerator,
     onPreviousPage,
     onNextPage,
   }) => {
@@ -44,6 +45,7 @@ const SettingsModeratorManagement = memo(
             copy={copy}
             moderators={moderators}
             onEditModerator={onEditModerator}
+            onViewModerator={onViewModerator}
           />
         ) : (
           <div
@@ -55,6 +57,7 @@ const SettingsModeratorManagement = memo(
               copy={copy}
               moderators={moderators}
               onEditModerator={onEditModerator}
+              onViewModerator={onViewModerator}
             />
           </div>
         )}

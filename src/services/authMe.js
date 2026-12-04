@@ -1,3 +1,5 @@
+import { normalizeUserAccess } from '../utils/adminAccess';
+
 export const extractAuthMeUser = (data) =>
   data?.user ?? data?.data?.user ?? null;
 
@@ -18,5 +20,6 @@ export const normalizeAuthMeUser = (apiUser) => {
     address: apiUser.address || '',
     avatarUrl: apiUser.avatarUrl || null,
     role,
+    access: normalizeUserAccess(apiUser.access),
   };
 };

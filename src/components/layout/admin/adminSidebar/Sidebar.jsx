@@ -5,6 +5,10 @@ import { ChevronRight, ChevronsLeft, ChevronsRight, LogOut, X } from 'lucide-rea
 import { ROUTES } from '../../../../config';
 import { logout, selectUser } from '../../../../store/slices/authSlice';
 import {
+  filterSidebarNavGroupsForUser,
+  isModeratorUser,
+} from '../../../../utils/adminAccess';
+import {
   SIDEBAR_CHEVRON_SIZE_PX,
   SIDEBAR_COPY,
   SIDEBAR_FOOTER_CLASS,
@@ -82,7 +86,11 @@ const Sidebar = ({
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
-  const flatItems = flattenNavItems(SIDEBAR_NAV_GROUPS);
+  const navGroups = filterSidebarNavGroupsForUser(SIDEBAR_NAV_GROUPS, user);
+  const flatItems = flattenNavItems(navGroups);
+  const roleLabel = isModeratorUser(user)
+    ? SIDEBAR_COPY.moderatorRole
+    : SIDEBAR_COPY.adminRole;
 
   const handleNavigate = (autoCollapse) => {
     onClose();
@@ -188,7 +196,7 @@ const Sidebar = ({
 
       <nav className={SIDEBAR_NAV_SCROLL_CLASS} aria-label="Main navigation">
         <div className={SIDEBAR_GROUPS_CLASS}>
-          {SIDEBAR_NAV_GROUPS.map((group) => (
+          {navGroups.map((group) => (
             <div key={group.id} className={SIDEBAR_GROUP_CLASS}>
               <p className={SIDEBAR_SECTION_LABEL_CLASS}>{group.label}</p>
               <ul className={SIDEBAR_NAV_LIST_CLASS}>
@@ -216,7 +224,7 @@ const Sidebar = ({
               {user?.name || 'Admin'}
             </p>
             <p className="truncate text-sm leading-[22px] text-black">
-              {SIDEBAR_COPY.adminRole}
+              {roleLabel}
             </p>
           </div>
         </div>

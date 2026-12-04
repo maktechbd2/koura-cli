@@ -4,33 +4,42 @@ import { SETTINGS_PAGE_CLASS } from './settingsData';
 import SettingsHeader from './SettingsHeader';
 import SettingsInviteCard from './SettingsInviteCard';
 import SettingsModeratorAccessModal from './SettingsModeratorAccessModal';
+import SettingsModeratorDetailsModal from './SettingsModeratorDetailsModal';
 import SettingsModeratorManagement from './SettingsModeratorManagement';
+import { EMPTY_INVITE_ERRORS, EMPTY_INVITE_FORM } from './settingsUtils';
 
 const SettingsView = memo(
   ({
     copy = SETTINGS_COPY,
-    inviteEmail,
-    inviteEmailError,
+    inviteForm = EMPTY_INVITE_FORM,
+    inviteErrors = EMPTY_INVITE_ERRORS,
+    isSendingInvite = false,
     moderators,
     moderatorCountLabel,
     pagination,
-    onInviteEmailChange,
+    onInviteFieldChange,
     onSendInvite,
     onEditModerator,
+    onViewModerator,
     onPreviousPage,
     onNextPage,
     isAccessModalOpen = false,
     accessModerator = null,
     onCloseAccessModal,
     onSaveModeratorAccess,
+    isDetailsModalOpen = false,
+    detailsModerator = null,
+    isLoadingDetails = false,
+    onCloseDetailsModal,
   }) => (
     <div className={SETTINGS_PAGE_CLASS} role="region" aria-label={copy.regionLabel}>
       <SettingsHeader copy={copy} />
       <SettingsInviteCard
         copy={copy}
-        inviteEmail={inviteEmail}
-        inviteEmailError={inviteEmailError}
-        onInviteEmailChange={onInviteEmailChange}
+        inviteForm={inviteForm}
+        inviteErrors={inviteErrors}
+        isSendingInvite={isSendingInvite}
+        onInviteFieldChange={onInviteFieldChange}
         onSendInvite={onSendInvite}
       />
       <SettingsModeratorManagement
@@ -39,6 +48,7 @@ const SettingsView = memo(
         moderatorCountLabel={moderatorCountLabel}
         pagination={pagination}
         onEditModerator={onEditModerator}
+        onViewModerator={onViewModerator}
         onPreviousPage={onPreviousPage}
         onNextPage={onNextPage}
       />
@@ -47,6 +57,14 @@ const SettingsView = memo(
           moderator={accessModerator}
           onClose={onCloseAccessModal}
           onSave={onSaveModeratorAccess}
+        />
+      ) : null}
+      {isDetailsModalOpen ? (
+        <SettingsModeratorDetailsModal
+          copy={copy}
+          details={detailsModerator}
+          isLoading={isLoadingDetails}
+          onClose={onCloseDetailsModal}
         />
       ) : null}
     </div>

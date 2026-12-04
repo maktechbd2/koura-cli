@@ -1,8 +1,14 @@
 import { useState, useEffect } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
 import Sidebar from "./adminSidebar/Sidebar";
 import { ROUTES } from "../../../config";
+import { selectUser } from "../../../store/slices/authSlice";
+import {
+  canAccessAdminPath,
+  getDefaultAdminPathForUser,
+} from "../../../utils/adminAccess";
 import {
   SIDEBAR_COPY,
   SIDEBAR_LOGO_DISPLAY_HEIGHT_CLASS,
@@ -12,8 +18,14 @@ import {
 } from "./adminSidebar/sidebarNav";
 
 const Layout = () => {
+  const user = useSelector(selectUser);
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopOpen, setDesktopOpen] = useState(true);
+
+  if (!canAccessAdminPath(user, location.pathname)) {
+    return <Navigate to={getDefaultAdminPathForUser(user)} replace />;
+  }
 
   useEffect(() => {
     const handleKey = (e) => {

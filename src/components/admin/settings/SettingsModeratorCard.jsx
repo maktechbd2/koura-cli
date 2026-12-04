@@ -9,8 +9,9 @@ import {
   SETTINGS_MODERATORS_CARD_ROW_CLASS,
   SETTINGS_MODERATORS_CARD_VALUE_CLASS,
 } from './settingsData';
+import { formatModeratorAccessPreview } from './settingsUtils';
 import {
-  SettingsModeratorEditButton,
+  SettingsModeratorActions,
   SettingsModeratorStatusBadge,
 } from './SettingsModeratorStatusBadge';
 
@@ -21,37 +22,44 @@ const SettingsModeratorCardField = ({ label, children }) => (
   </div>
 );
 
-const SettingsModeratorCard = memo(({ moderator, copy = SETTINGS_COPY, onEditModerator }) => (
-  <article
-    className={SETTINGS_MODERATORS_CARD_CLASS}
-    aria-label={copy.moderators.columns.name}
-    data-testid={`settings-moderator-card-${moderator.id}`}
-  >
-    <div className={SETTINGS_MODERATORS_CARD_HEADER_CLASS}>
-      <p className={SETTINGS_MODERATORS_CARD_NAME_CLASS}>{moderator.name}</p>
-      <SettingsModeratorEditButton
-        moderator={moderator}
-        copy={copy}
-        onEditModerator={onEditModerator}
-      />
-    </div>
+const SettingsModeratorCard = memo(
+  ({ moderator, copy = SETTINGS_COPY, onEditModerator, onViewModerator }) => {
+    const accessPreview = formatModeratorAccessPreview(moderator.access);
 
-    <div className={SETTINGS_MODERATORS_CARD_BODY_CLASS}>
-      <SettingsModeratorCardField label={copy.moderators.columns.phone}>
-        {moderator.phone}
-      </SettingsModeratorCardField>
-      <SettingsModeratorCardField label={copy.moderators.columns.email}>
-        {moderator.email}
-      </SettingsModeratorCardField>
-      <SettingsModeratorCardField label={copy.moderators.columns.access}>
-        {moderator.access}
-      </SettingsModeratorCardField>
-      <SettingsModeratorCardField label={copy.moderators.columns.status}>
-        <SettingsModeratorStatusBadge status={moderator.status} copy={copy} />
-      </SettingsModeratorCardField>
-    </div>
-  </article>
-));
+    return (
+      <article
+        className={SETTINGS_MODERATORS_CARD_CLASS}
+        aria-label={copy.moderators.columns.name}
+        data-testid={`settings-moderator-card-${moderator.id}`}
+      >
+        <div className={SETTINGS_MODERATORS_CARD_HEADER_CLASS}>
+          <p className={SETTINGS_MODERATORS_CARD_NAME_CLASS}>{moderator.name}</p>
+          <SettingsModeratorActions
+            moderator={moderator}
+            copy={copy}
+            onEditModerator={onEditModerator}
+            onViewModerator={onViewModerator}
+          />
+        </div>
+
+        <div className={SETTINGS_MODERATORS_CARD_BODY_CLASS}>
+          <SettingsModeratorCardField label={copy.moderators.columns.phone}>
+            {moderator.phone}
+          </SettingsModeratorCardField>
+          <SettingsModeratorCardField label={copy.moderators.columns.email}>
+            {moderator.email}
+          </SettingsModeratorCardField>
+          <SettingsModeratorCardField label={copy.moderators.columns.access}>
+            <span title={accessPreview.full}>{accessPreview.preview}</span>
+          </SettingsModeratorCardField>
+          <SettingsModeratorCardField label={copy.moderators.columns.status}>
+            <SettingsModeratorStatusBadge status={moderator.status} copy={copy} />
+          </SettingsModeratorCardField>
+        </div>
+      </article>
+    );
+  },
+);
 
 SettingsModeratorCard.displayName = 'SettingsModeratorCard';
 

@@ -89,7 +89,7 @@ const LandingHeaderActions = memo(({ isChatActive = false, onChatClick }) => {
         </button>
       ) : null}
 
-      {isAuthenticated ? (
+      {isAuthenticated && !isAdmin ? (
         <HeaderActionLink
           to={ROUTES.ACCOUNT}
           label={accountLabel}
@@ -98,12 +98,14 @@ const LandingHeaderActions = memo(({ isChatActive = false, onChatClick }) => {
         />
       ) : null}
 
-      <HeaderActionLink
-        to={ROUTES.ORDERS}
-        label={LANDING_CONTENT.header.order}
-        icon={Package}
-        isActive={isOrdersActive}
-      />
+      {!isAdmin ? (
+        <HeaderActionLink
+          to={ROUTES.ORDERS}
+          label={LANDING_CONTENT.header.order}
+          icon={Package}
+          isActive={isOrdersActive}
+        />
+      ) : null}
 
       <button
         type="button"

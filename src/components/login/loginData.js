@@ -55,6 +55,7 @@ export const LOGIN_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const USER_ROLES = {
   ADMIN: 'admin',
+  MODERATOR: 'moderator',
   USER: 'user',
 };
 

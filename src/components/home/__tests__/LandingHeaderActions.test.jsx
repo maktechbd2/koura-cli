@@ -46,7 +46,7 @@ describe('LandingHeaderActions auth slots', () => {
     expect(screen.queryByRole('button', { name: LANDING_CONTENT.header.logout })).not.toBeInTheDocument();
   });
 
-  it('shows Dashboard for logged-in admins and hides Login and Logout', () => {
+  it('shows Dashboard for logged-in admins and hides Account, Order, Login, and Logout', () => {
     renderActions({
       isAuthenticated: true,
       user: { email: 'admin@test.com', name: 'Admin', role: USER_ROLES.ADMIN },
@@ -58,7 +58,8 @@ describe('LandingHeaderActions auth slots', () => {
       'href',
       ROUTES.ADMIN_DASHBOARD,
     );
-    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', ROUTES.ACCOUNT);
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: LANDING_CONTENT.header.order })).not.toBeInTheDocument();
   });
 
   it('shows user Account and Logout, and never shows Login or Dashboard for customers', () => {
