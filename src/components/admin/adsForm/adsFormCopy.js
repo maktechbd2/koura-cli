@@ -80,7 +80,11 @@ export const ADMIN_AD_FORM_COPY = {
   toasts: {
     created: 'Ad uploaded successfully.',
     updated: 'Ad updated successfully.',
+    createFailed: 'Failed to create ad.',
+    updateFailed: 'Failed to update ad.',
     loadFailed: 'Failed to load ad details.',
     categoriesLoadFailed: 'Failed to load categories.',
+    imageDeleted: 'Image deleted.',
+    imageDeleteFailed: 'Failed to delete image.',
   },
 };

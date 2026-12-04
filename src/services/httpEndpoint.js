@@ -43,6 +43,7 @@ export const API_ENDPOINTS = {
   ADS: {
     LIST: "/api/ads",
     BY_ID: (id) => `/api/ads/${id}`,
+    IMAGE_BY_ID: (imageId) => `/api/ads/images/${imageId}`,
   },
 
   CATEGORIES: {
