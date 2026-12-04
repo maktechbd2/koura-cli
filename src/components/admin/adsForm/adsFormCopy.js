@@ -71,6 +71,7 @@ export const ADMIN_AD_FORM_COPY = {
     bannerRequired: 'Product banner image is required.',
     bannerTooMany: 'Only 1 banner photo is allowed.',
   },
+  loading: 'Loading ad...',
   notFound: {
     title: 'Ad not found',
     description: 'This ad is unavailable for editing.',
@@ -79,5 +80,7 @@ export const ADMIN_AD_FORM_COPY = {
   toasts: {
     created: 'Ad uploaded successfully.',
     updated: 'Ad updated successfully.',
+    loadFailed: 'Failed to load ad details.',
+    categoriesLoadFailed: 'Failed to load categories.',
   },
 };

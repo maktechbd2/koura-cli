@@ -1,10 +1,11 @@
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import toast from 'react-hot-toast';
 import { ADMIN_AD_FORM_COPY } from '../../components/admin/adsForm/adsFormCopy';
-import { ADS_SEED } from '../../components/admin/ads/adsData';
 import { ADMIN_SERVICE_FORM_FIELDS } from '../../components/admin/serviceForm/adminServiceFormData';
 import { ROUTES } from '../../config';
+import { fetchAdminAdById } from '../../services/adminAds';
+import { fetchAdminCategories } from '../../services/adminServices';
 import useAdminAdForm from '../useAdminAdForm';
 
 const mockNavigate = jest.fn();
@@ -18,8 +19,51 @@ jest.mock('react-hot-toast', () => ({
   __esModule: true,
   default: {
     success: jest.fn(),
+    error: jest.fn(),
   },
 }));
+
+jest.mock('../../services/adminAds', () => ({
+  fetchAdminAdById: jest.fn(),
+}));
+
+jest.mock('../../services/adminServices', () => ({
+  fetchAdminCategories: jest.fn(),
+}));
+
+const API_DETAILS = {
+  service: {
+    id: 'cmwxasm6e0001w5xs1b5ftb23',
+    title: 'Camera Installation',
+    description: 'Professional security camera service',
+    duration: '1-2 hrs',
+    price: '75',
+    image: 'https://example.com/ad.jpg',
+    bannerUrl: 'https://example.com/ad.jpg',
+    catalogTitle: 'Security',
+    category: 'Security Camera Services',
+    categoryId: 'cmwu8pcic000ew5dsbdbg70z4',
+    subCategoryId: 'cmwu8pcjp000gw5ds18yloxx9',
+  },
+  packages: [
+    { id: 'standard', title: 'Standard', price: 75, features: ['Secure fixture mounting'] },
+    { id: 'premium', title: 'Premium', price: 100, features: ['Priority scheduling'] },
+  ],
+  overview: 'Secure mounting, reliable wiring, and a careful finish.',
+  includedItems: ['Qualified technician for the booked service'],
+  excludedItems: ['Cost of materials, fixtures, or replacement parts'],
+  additionalFeatures: [],
+  sizes: [],
+  options: [],
+  otherImages: [
+    {
+      id: 'img-gallery',
+      name: 'image-1',
+      previewUrl: 'https://example.com/gallery.jpg',
+      isExisting: true,
+    },
+  ],
+};
 
 const renderCreateForm = () =>
   renderHook(() => useAdminAdForm(), {
@@ -46,37 +90,75 @@ const renderEditForm = (adId) =>
 describe('useAdminAdForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    fetchAdminCategories.mockResolvedValue({
+      categories: [
+        {
+          id: 'cmwu8pcic000ew5dsbdbg70z4',
+          label: 'Security',
+          subCategories: [
+            {
+              id: 'cmwu8pcjp000gw5ds18yloxx9',
+              label: 'Security Camera Services',
+              categoryId: 'cmwu8pcic000ew5dsbdbg70z4',
+            },
+          ],
+        },
+      ],
+      error: null,
+    });
   });
 
-  it('opens create mode with Ads page titles and list route', () => {
+  it('opens create mode with Ads page titles and list route', async () => {
     const { result } = renderCreateForm();
+
+    await waitFor(() =>
+      expect(result.current.categoryOptions[0]?.id).toBe('cmwu8pcic000ew5dsbdbg70z4'),
+    );
 
     expect(result.current.copy.titles.create).toBe(ADMIN_AD_FORM_COPY.titles.create);
     expect(result.current.pageTitle).toBe(ADMIN_AD_FORM_COPY.titles.create);
     expect(result.current.listRoute).toBe(ROUTES.ADMIN_ADS);
     expect(result.current.isNotFound).toBe(false);
+    expect(result.current.isLoadingDetails).toBe(false);
+    expect(fetchAdminAdById).not.toHaveBeenCalled();
   });
 
-  it('prefills edit mode from the ad card id like Service Management', () => {
-    const adId = ADS_SEED[0].id;
-    const { result } = renderEditForm(adId);
+  it('prefills edit mode from GET /api/ads/:id', async () => {
+    fetchAdminAdById.mockResolvedValue({ details: API_DETAILS, error: null });
 
+    const { result } = renderEditForm(API_DETAILS.service.id);
+
+    await waitFor(() => expect(result.current.isLoadingDetails).toBe(false));
+
+    expect(fetchAdminAdById).toHaveBeenCalledWith(API_DETAILS.service.id);
     expect(result.current.pageTitle).toBe(ADMIN_AD_FORM_COPY.titles.edit);
-    expect(result.current.values[ADMIN_SERVICE_FORM_FIELDS.TITLE]).toBe(ADS_SEED[0].title);
+    expect(result.current.values[ADMIN_SERVICE_FORM_FIELDS.TITLE]).toBe(
+      API_DETAILS.service.title,
+    );
+    expect(result.current.values[ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID]).toBe(
+      API_DETAILS.service.categoryId,
+    );
+    expect(result.current.values[ADMIN_SERVICE_FORM_FIELDS.SUBCATEGORY_ID]).toBe(
+      API_DETAILS.service.subCategoryId,
+    );
     expect(result.current.values[ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE]?.previewUrl).toBe(
-      ADS_SEED[0].image,
+      API_DETAILS.service.image,
     );
   });
 
-  it('submits a valid create form and returns to ads list', () => {
+  it('submits a valid create form and returns to ads list', async () => {
     const { result } = renderCreateForm();
+
+    await waitFor(() =>
+      expect(result.current.categoryOptions[0]?.id).toBe('cmwu8pcic000ew5dsbdbg70z4'),
+    );
 
     act(() => {
       result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID)({
-        target: { value: 'Lighting' },
+        target: { value: 'cmwu8pcic000ew5dsbdbg70z4' },
       });
       result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.SUBCATEGORY_ID)({
-        target: { value: 'Indoor Lighting' },
+        target: { value: 'cmwu8pcjp000gw5ds18yloxx9' },
       });
       result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.DURATION)({
         target: { value: '1-2 hrs' },

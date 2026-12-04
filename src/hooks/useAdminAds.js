@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { buildAdminAdsEditRoute, buildAdminAdsNewRoute } from '../config';
@@ -8,7 +8,6 @@ import {
   ADS_CATEGORY_OPTIONS,
   ADS_FIRST_PAGE,
   ADS_PAGE_SIZE,
-  ADS_SEED,
 } from '../components/admin/ads/adsData';
 import {
   clampPage,
@@ -17,36 +16,78 @@ import {
   getPaginationItems,
   getSubcategoryOptionsForCategory,
   getTotalPages,
-  paginateAds,
   shouldShowAdsPagination,
 } from '../components/admin/ads/adsUtils';
+import { fetchAdminAds } from '../services/adminAds';
 
 const useAdminAds = () => {
   const navigate = useNavigate();
-  const [ads, setAds] = useState(ADS_SEED);
+  const [ads, setAds] = useState([]);
+  const [totalAds, setTotalAds] = useState(0);
   const [selectedCategoryId, setSelectedCategoryId] = useState(ADS_ALL_FILTER_ID);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState(ADS_ALL_FILTER_ID);
   const [currentPage, setCurrentPage] = useState(ADS_FIRST_PAGE);
   const [pendingDeleteAdId, setPendingDeleteAdId] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadAds = async () => {
+      setIsLoading(true);
+
+      const result = await fetchAdminAds({
+        page: currentPage,
+        limit: ADS_PAGE_SIZE,
+      });
+
+      if (!isActive) {
+        return;
+      }
+
+      if (result.error) {
+        setAds([]);
+        setTotalAds(0);
+        toast.error(
+          result.error?.data?.message ??
+            result.error?.message ??
+            ADS_COPY.toasts.loadFailed,
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      setAds(result.ads);
+      setTotalAds(result.total);
+      setIsLoading(false);
+    };
+
+    loadAds();
+
+    return () => {
+      isActive = false;
+    };
+  }, [currentPage]);
 
   const filteredAds = useMemo(
     () => filterAds(ads, selectedCategoryId, selectedSubcategoryId),
     [ads, selectedCategoryId, selectedSubcategoryId],
   );
 
+  const hasActiveFilters =
+    selectedCategoryId !== ADS_ALL_FILTER_ID ||
+    selectedSubcategoryId !== ADS_ALL_FILTER_ID;
+
+  const listTotal = hasActiveFilters ? filteredAds.length : totalAds;
+
   const totalPages = useMemo(
-    () => getTotalPages(filteredAds.length, ADS_PAGE_SIZE),
-    [filteredAds.length],
+    () => getTotalPages(listTotal, ADS_PAGE_SIZE),
+    [listTotal],
   );
 
   const activePage = useMemo(
     () => clampPage(currentPage, totalPages),
     [currentPage, totalPages],
-  );
-
-  const paginatedAds = useMemo(
-    () => paginateAds(filteredAds, activePage, ADS_PAGE_SIZE),
-    [activePage, filteredAds],
   );
 
   const subcategoryOptions = useMemo(
@@ -61,7 +102,7 @@ const useAdminAds = () => {
 
   const pagination = useMemo(
     () => ({
-      isVisible: shouldShowAdsPagination(filteredAds.length, ADS_PAGE_SIZE),
+      isVisible: shouldShowAdsPagination(listTotal, ADS_PAGE_SIZE),
       currentPage: activePage,
       totalPages,
       pageItems: getPaginationItems(activePage, totalPages),
@@ -71,7 +112,7 @@ const useAdminAds = () => {
       onNext: () => setCurrentPage((page) => clampPage(page + 1, totalPages)),
       onPageChange: (page) => setCurrentPage(clampPage(page, totalPages)),
     }),
-    [activePage, filteredAds.length, totalPages],
+    [activePage, listTotal, totalPages],
   );
 
   const handleCategoryFilterChange = useCallback((event) => {
@@ -109,14 +150,25 @@ const useAdminAds = () => {
       return;
     }
 
-    setAds((currentAds) => deleteAdById(currentAds, pendingDeleteAdId));
+    const remainingOnPage = ads.filter((ad) => ad.id !== pendingDeleteAdId).length;
+    const nextTotal = Math.max(0, totalAds - 1);
+
     setPendingDeleteAdId(null);
     toast.success(ADS_COPY.toasts.deleted);
-  }, [pendingDeleteAdId]);
+
+    if (remainingOnPage === 0 && currentPage > ADS_FIRST_PAGE) {
+      setCurrentPage((page) => Math.max(ADS_FIRST_PAGE, page - 1));
+      setTotalAds(nextTotal);
+      return;
+    }
+
+    setAds((currentAds) => deleteAdById(currentAds, pendingDeleteAdId));
+    setTotalAds(nextTotal);
+  }, [ads, currentPage, pendingDeleteAdId, totalAds]);
 
   return {
     copy: ADS_COPY,
-    ads: paginatedAds,
+    ads: filteredAds,
     categoryOptions: ADS_CATEGORY_OPTIONS,
     subcategoryOptions,
     selectedCategoryId,
@@ -124,6 +176,7 @@ const useAdminAds = () => {
     pagination,
     deleteAdTitle: pendingDeleteAd?.title ?? '',
     isDeleteModalOpen: Boolean(pendingDeleteAdId),
+    isLoading,
     onCategoryFilterChange: handleCategoryFilterChange,
     onSubcategoryFilterChange: handleSubcategoryFilterChange,
     onAddNewAd: handleAddNewAd,

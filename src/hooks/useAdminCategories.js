@@ -1,13 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { CATEGORIES_COPY, CATEGORIES_VALIDATION } from '../components/admin/categories/categoriesCopy';
 import { CATEGORIES_ADD_KIND } from '../components/admin/categories/categoriesData';
 import {
-  addNamedItem,
-  buildAllSubcategorySeed,
-  buildCategorySeed,
-  createCategoryId,
-  createSubcategoryId,
   filterSubcategoriesByCategoryId,
   getValidationErrorMessage,
   normalizeItemName,
@@ -17,23 +12,64 @@ import {
   resolveSelectedCategoryId,
   validateItemName,
 } from '../components/admin/categories/categoriesUtils';
+import {
+  createAdminCategory,
+  createAdminSubcategory,
+  deleteAdminCategory,
+  deleteAdminSubcategory,
+  fetchAdminCategoriesList,
+} from '../services/adminCategories';
 
-const INITIAL_CATEGORIES = buildCategorySeed();
-const INITIAL_LIGHTING_CATEGORY =
-  INITIAL_CATEGORIES.find((item) => item.name === 'Lighting') ?? null;
-const INITIAL_SUBCATEGORIES = buildAllSubcategorySeed(INITIAL_CATEGORIES);
+const getErrorMessage = (error, fallback) =>
+  error?.data?.message ?? error?.message ?? fallback;
 
 const useAdminCategories = () => {
-  const [categories, setCategories] = useState(INITIAL_CATEGORIES);
-  const [subcategories, setSubcategories] = useState(INITIAL_SUBCATEGORIES);
-  const [selectedCategoryId, setSelectedCategoryId] = useState(
-    INITIAL_LIGHTING_CATEGORY?.id ?? null,
-  );
+  const [categories, setCategories] = useState([]);
+  const [subcategories, setSubcategories] = useState([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [addModalKind, setAddModalKind] = useState(null);
   const [draftName, setDraftName] = useState('');
   const [draftError, setDraftError] = useState(null);
   const [draftCategoryId, setDraftCategoryId] = useState('');
   const [draftCategoryError, setDraftCategoryError] = useState(null);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadCategories = async () => {
+      setIsLoading(true);
+
+      const result = await fetchAdminCategoriesList();
+
+      if (!isActive) {
+        return;
+      }
+
+      if (result.error) {
+        setCategories([]);
+        setSubcategories([]);
+        setSelectedCategoryId(null);
+        toast.error(getErrorMessage(result.error, CATEGORIES_COPY.toasts.loadFailed));
+        setIsLoading(false);
+        return;
+      }
+
+      setCategories(result.categories);
+      setSubcategories(result.subcategories);
+      setSelectedCategoryId((current) =>
+        resolveSelectedCategoryId(result.categories, current),
+      );
+      setIsLoading(false);
+    };
+
+    loadCategories();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const categoryOptions = useMemo(
     () => categories.map((category) => ({ id: category.id, label: category.name })),
@@ -82,8 +118,12 @@ const useAdminCategories = () => {
   }, []);
 
   const handleSubmitAddModal = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
+
+      if (isSaving) {
+        return;
+      }
 
       if (addModalKind === CATEGORIES_ADD_KIND.CATEGORY) {
         const validationCode = validateItemName(draftName, categories);
@@ -92,17 +132,24 @@ const useAdminCategories = () => {
           return;
         }
 
-        const nextCategories = addNamedItem(categories, draftName, createCategoryId);
-        setCategories(nextCategories);
+        setIsSaving(true);
+        const { category, error } = await createAdminCategory({
+          name: normalizeItemName(draftName),
+        });
+        setIsSaving(false);
+
+        if (error || !category) {
+          toast.error(getErrorMessage(error, CATEGORIES_COPY.toasts.categorySaveFailed));
+          return;
+        }
+
+        setCategories((current) => [...current, category]);
+        setSelectedCategoryId(category.id);
         toast.success(CATEGORIES_COPY.toasts.categoryAdded);
         resetAddModal();
         return;
       }
 
-      const siblingSubcategories = filterSubcategoriesByCategoryId(
-        subcategories,
-        draftCategoryId,
-      );
       if (!draftCategoryId) {
         setDraftCategoryError(
           getValidationErrorMessage(CATEGORIES_VALIDATION.CATEGORY_REQUIRED),
@@ -110,30 +157,53 @@ const useAdminCategories = () => {
         return;
       }
 
+      const siblingSubcategories = filterSubcategoriesByCategoryId(
+        subcategories,
+        draftCategoryId,
+      );
       const validationCode = validateItemName(draftName, siblingSubcategories);
       if (validationCode) {
         setDraftError(getValidationErrorMessage(validationCode));
         return;
       }
 
-      const normalized = normalizeItemName(draftName);
-      setSubcategories((current) => [
-        ...current,
-        {
-          id: createSubcategoryId(draftCategoryId, normalized),
-          name: normalized,
-          categoryId: draftCategoryId,
-        },
-      ]);
+      setIsSaving(true);
+      const { subcategory, error } = await createAdminSubcategory({
+        categoryId: draftCategoryId,
+        name: normalizeItemName(draftName),
+      });
+      setIsSaving(false);
+
+      if (error || !subcategory) {
+        toast.error(getErrorMessage(error, CATEGORIES_COPY.toasts.subcategorySaveFailed));
+        return;
+      }
+
+      setSubcategories((current) => [...current, subcategory]);
       setSelectedCategoryId(draftCategoryId);
       toast.success(CATEGORIES_COPY.toasts.subcategoryAdded);
       resetAddModal();
     },
-    [addModalKind, categories, draftCategoryId, draftName, resetAddModal, subcategories],
+    [
+      addModalKind,
+      categories,
+      draftCategoryId,
+      draftName,
+      isSaving,
+      resetAddModal,
+      subcategories,
+    ],
   );
 
   const handleDeleteCategory = useCallback(
-    (categoryId) => {
+    async (categoryId) => {
+      const { error } = await deleteAdminCategory(categoryId);
+
+      if (error) {
+        toast.error(getErrorMessage(error, CATEGORIES_COPY.toasts.categoryDeleteFailed));
+        return;
+      }
+
       setCategories((current) => {
         const nextCategories = removeItemById(current, categoryId);
         setSelectedCategoryId((currentSelected) =>
@@ -147,10 +217,27 @@ const useAdminCategories = () => {
     [],
   );
 
-  const handleDeleteSubcategory = useCallback((subcategoryId) => {
-    setSubcategories((current) => removeItemById(current, subcategoryId));
-    toast.success(CATEGORIES_COPY.toasts.subcategoryDeleted);
-  }, []);
+  const handleDeleteSubcategory = useCallback(
+    async (subcategoryId) => {
+      const item = subcategories.find((subcategory) => subcategory.id === subcategoryId);
+
+      if (!item?.categoryId) {
+        toast.error(CATEGORIES_COPY.toasts.subcategoryDeleteFailed);
+        return;
+      }
+
+      const { error } = await deleteAdminSubcategory(item.categoryId, subcategoryId);
+
+      if (error) {
+        toast.error(getErrorMessage(error, CATEGORIES_COPY.toasts.subcategoryDeleteFailed));
+        return;
+      }
+
+      setSubcategories((current) => removeItemById(current, subcategoryId));
+      toast.success(CATEGORIES_COPY.toasts.subcategoryDeleted);
+    },
+    [subcategories],
+  );
 
   const handleReorderCategory = useCallback((draggedId, targetId) => {
     setCategories((current) => reorderItemsById(current, draggedId, targetId));
@@ -185,6 +272,8 @@ const useAdminCategories = () => {
     categories,
     subcategories: visibleSubcategories,
     selectedCategoryId,
+    isLoading,
+    isSaving,
     draftName,
     draftError,
     draftCategoryId,

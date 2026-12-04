@@ -30,6 +30,11 @@ export const CATEGORIES_COPY = {
     subcategoryAdded: 'Sub-category added.',
     categoryDeleted: 'Category deleted.',
     subcategoryDeleted: 'Sub-category deleted.',
+    loadFailed: 'Failed to load categories.',
+    categorySaveFailed: 'Failed to add category.',
+    subcategorySaveFailed: 'Failed to add sub-category.',
+    categoryDeleteFailed: 'Failed to delete category.',
+    subcategoryDeleteFailed: 'Failed to delete sub-category.',
   },
 };
 

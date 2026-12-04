@@ -29,5 +29,6 @@ export const ADS_COPY = {
   },
   toasts: {
     deleted: 'Ad deleted.',
+    loadFailed: 'Failed to load ads.',
   },
 };

@@ -6,7 +6,6 @@ import { ADMIN_AD_FORM_COPY } from '../components/admin/adsForm/adsFormCopy';
 import {
   assertAdBannerFileLimit,
   createAdminAdFormValues,
-  getAdminAdFormDetailsById,
   getAdminAdFormSeo,
   getAdminAdFormTitle,
   resolveAdminAdFormMode,
@@ -14,9 +13,10 @@ import {
 } from '../components/admin/adsForm/adsFormUtils';
 import {
   ADMIN_SERVICE_FORM_CATEGORY_OPTIONS,
-  ADMIN_SERVICE_FORM_EMPTY_VALUES,
   ADMIN_SERVICE_FORM_FIELDS,
   ADMIN_SERVICE_FORM_MODE,
+  createEmptyAdminServiceFormValues,
+  getAdminServiceFormSubcategoryOptions,
 } from '../components/admin/serviceForm/adminServiceFormData';
 import {
   createBannerImageFromFile,
@@ -24,6 +24,8 @@ import {
   revokePreviewUrl,
   revokePreviewUrls,
 } from '../components/admin/serviceForm/adminServiceFormUtils';
+import { fetchAdminAdById } from '../services/adminAds';
+import { fetchAdminCategories } from '../services/adminServices';
 
 const useAdminAdForm = () => {
   const navigate = useNavigate();
@@ -31,31 +33,91 @@ const useAdminAdForm = () => {
   const mode = resolveAdminAdFormMode(adId);
   const isEditMode = mode === ADMIN_SERVICE_FORM_MODE.EDIT;
 
-  const details = useMemo(
-    () => (isEditMode ? getAdminAdFormDetailsById(adId) : null),
-    [adId, isEditMode],
-  );
-
-  const isNotFound = isEditMode && !details;
-
-  const [values, setValues] = useState(() =>
-    isEditMode && details
-      ? createAdminAdFormValues(details)
-      : { ...ADMIN_SERVICE_FORM_EMPTY_VALUES },
-  );
+  const [details, setDetails] = useState(null);
+  const [isLoadingDetails, setIsLoadingDetails] = useState(isEditMode);
+  const [isNotFound, setIsNotFound] = useState(false);
+  const [apiCategories, setApiCategories] = useState([]);
+  const [values, setValues] = useState(() => createEmptyAdminServiceFormValues());
   const [errors, setErrors] = useState({});
   const valuesRef = useRef(values);
   valuesRef.current = values;
 
   useEffect(() => {
-    if (!isEditMode || !details) {
+    let isActive = true;
+
+    const loadCategories = async () => {
+      const { categories, error } = await fetchAdminCategories();
+
+      if (!isActive) {
+        return;
+      }
+
+      if (error) {
+        setApiCategories([]);
+        toast.error(
+          error?.data?.message ??
+            error?.message ??
+            ADMIN_AD_FORM_COPY.toasts.categoriesLoadFailed,
+        );
+        return;
+      }
+
+      setApiCategories(categories);
+    };
+
+    loadCategories();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isEditMode) {
+      setDetails(null);
+      setIsLoadingDetails(false);
+      setIsNotFound(false);
+      setValues(createEmptyAdminServiceFormValues());
+      setErrors({});
       return undefined;
     }
 
-    setValues(createAdminAdFormValues(details));
-    setErrors({});
-    return undefined;
-  }, [details, isEditMode, adId]);
+    let isActive = true;
+
+    const loadDetails = async () => {
+      setIsLoadingDetails(true);
+      setIsNotFound(false);
+
+      const { details: nextDetails, error } = await fetchAdminAdById(adId);
+
+      if (!isActive) {
+        return;
+      }
+
+      if (error || !nextDetails) {
+        setDetails(null);
+        setIsNotFound(true);
+        setIsLoadingDetails(false);
+        toast.error(
+          error?.data?.message ??
+            error?.message ??
+            ADMIN_AD_FORM_COPY.toasts.loadFailed,
+        );
+        return;
+      }
+
+      setDetails(nextDetails);
+      setValues(createAdminAdFormValues(nextDetails));
+      setErrors({});
+      setIsLoadingDetails(false);
+    };
+
+    loadDetails();
+
+    return () => {
+      isActive = false;
+    };
+  }, [adId, isEditMode]);
 
   useEffect(
     () => () => {
@@ -64,6 +126,35 @@ const useAdminAdForm = () => {
     },
     [],
   );
+
+  const categoryOptions = useMemo(() => {
+    if (apiCategories.length > 0) {
+      return apiCategories.map((category) => ({
+        id: category.id,
+        label: category.label,
+      }));
+    }
+
+    return ADMIN_SERVICE_FORM_CATEGORY_OPTIONS;
+  }, [apiCategories]);
+
+  const subcategoryOptions = useMemo(() => {
+    const selectedCategoryId = values[ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID];
+
+    if (apiCategories.length > 0) {
+      const selectedCategory = apiCategories.find(
+        (category) => category.id === selectedCategoryId,
+      );
+
+      return (selectedCategory?.subCategories ?? []).map((subCategory) => ({
+        id: subCategory.id,
+        label: subCategory.label,
+        categoryId: subCategory.categoryId,
+      }));
+    }
+
+    return getAdminServiceFormSubcategoryOptions(selectedCategoryId);
+  }, [apiCategories, values]);
 
   const handleFieldChange = useCallback(
     (fieldName) => (event) => {
@@ -180,8 +271,11 @@ const useAdminAdForm = () => {
     mode,
     values,
     errors,
-    categoryOptions: ADMIN_SERVICE_FORM_CATEGORY_OPTIONS,
+    categoryOptions,
+    subcategoryOptions,
     isNotFound,
+    isLoadingDetails,
+    details,
     onFieldChange: handleFieldChange,
     onBannerFilesSelected: handleBannerFilesSelected,
     onOtherFilesSelected: handleOtherFilesSelected,

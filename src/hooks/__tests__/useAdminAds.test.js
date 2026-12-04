@@ -1,16 +1,13 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ADS_COPY } from '../../components/admin/ads/adsCopy';
-import {
-  ADS_ALL_FILTER_ID,
-  ADS_PAGE_SIZE,
-  ADS_SEED,
-} from '../../components/admin/ads/adsData';
+import { ADS_ALL_FILTER_ID, ADS_PAGE_SIZE } from '../../components/admin/ads/adsData';
 import {
   buildAdminAdsEditRoute,
   buildAdminAdsNewRoute,
 } from '../../config';
+import { fetchAdminAds } from '../../services/adminAds';
 import useAdminAds from '../useAdminAds';
 
 const mockNavigate = jest.fn();
@@ -24,8 +21,38 @@ jest.mock('react-hot-toast', () => ({
   __esModule: true,
   default: {
     success: jest.fn(),
+    error: jest.fn(),
   },
 }));
+
+jest.mock('../../services/adminAds', () => ({
+  fetchAdminAds: jest.fn(),
+}));
+
+const API_ADS = [
+  {
+    id: 'ad-1',
+    title: 'Camera Installation',
+    description: 'Professional security camera service',
+    duration: '1-2 hrs',
+    price: '75',
+    rating: '0 (0)',
+    image: 'https://example.com/ad-1.jpg',
+    catalogTitle: 'Security',
+    category: 'Security Camera Services',
+  },
+  {
+    id: 'ad-2',
+    title: 'Indoor Lighting',
+    description: 'Lighting install',
+    duration: '1 hr',
+    price: '50',
+    rating: '0 (0)',
+    image: 'https://example.com/ad-2.jpg',
+    catalogTitle: 'Lighting',
+    category: 'Indoor Lighting',
+  },
+];
 
 const renderUseAdminAds = () =>
   renderHook(() => useAdminAds(), {
@@ -35,22 +62,36 @@ const renderUseAdminAds = () =>
 describe('useAdminAds', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    fetchAdminAds.mockResolvedValue({
+      ads: API_ADS,
+      total: API_ADS.length,
+      page: 1,
+      limit: ADS_PAGE_SIZE,
+      error: null,
+    });
   });
 
-  it('seeds ads and shows pagination when results exceed eight cards', () => {
+  it('loads ads from the API', async () => {
     const { result } = renderUseAdminAds();
 
-    expect(result.current.ads).toHaveLength(ADS_PAGE_SIZE);
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(fetchAdminAds).toHaveBeenCalledWith({
+      page: 1,
+      limit: ADS_PAGE_SIZE,
+    });
+    expect(result.current.ads).toHaveLength(2);
     expect(result.current.copy.title).toBe(ADS_COPY.title);
-    expect(result.current.pagination.isVisible).toBe(true);
     expect(result.current.selectedCategoryId).toBe(ADS_ALL_FILTER_ID);
   });
 
-  it('filters by category and resets subcategory plus page', () => {
+  it('filters by category and resets subcategory plus page', async () => {
     const { result } = renderUseAdminAds();
 
-    act(() => {
-      result.current.pagination.onPageChange(2);
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
     });
 
     act(() => {
@@ -63,8 +104,13 @@ describe('useAdminAds', () => {
     expect(result.current.ads.every((ad) => ad.catalogTitle === 'Lighting')).toBe(true);
   });
 
-  it('opens delete confirmation instead of deleting immediately', () => {
+  it('opens delete confirmation instead of deleting immediately', async () => {
     const { result } = renderUseAdminAds();
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
     const adId = result.current.ads[0].id;
 
     act(() => {
@@ -76,9 +122,14 @@ describe('useAdminAds', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('confirms delete and closes the modal with a success toast', () => {
+  it('confirms delete and closes the modal with a success toast', async () => {
     const { result } = renderUseAdminAds();
-    const adId = ADS_SEED[0].id;
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    const adId = API_ADS[0].id;
 
     act(() => {
       result.current.onDeleteAd(adId);
@@ -93,9 +144,14 @@ describe('useAdminAds', () => {
     expect(result.current.ads.every((ad) => ad.id !== adId)).toBe(true);
   });
 
-  it('navigates to Add New Ads and card Edit Ads routes', () => {
+  it('navigates to Add New Ads and card Edit Ads routes', async () => {
     const { result } = renderUseAdminAds();
-    const adId = ADS_SEED[0].id;
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    const adId = API_ADS[0].id;
 
     act(() => {
       result.current.onAddNewAd();
