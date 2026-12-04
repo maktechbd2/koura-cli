@@ -54,5 +54,8 @@ export const ADMIN_BLOG_FORM_COPY = {
   toasts: {
     created: 'Blog post uploaded successfully.',
     updated: 'Blog post updated successfully.',
+    loadFailed: 'Failed to load blog post.',
+    createFailed: 'Failed to create blog post.',
   },
+  loading: 'Loading blog post...',
 };

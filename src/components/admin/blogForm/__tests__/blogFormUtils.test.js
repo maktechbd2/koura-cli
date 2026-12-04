@@ -37,6 +37,21 @@ describe('blogFormUtils', () => {
     });
   });
 
+  it('prefills long description and skips null API banners', () => {
+    const values = createBlogFormValues({
+      id: 'api-1',
+      title: 'API Blog',
+      body: 'Short summary',
+      longDescription: 'Full article body',
+      bannerUrl: null,
+      image: '/placeholder.png',
+    });
+
+    expect(values[ADMIN_BLOG_FORM_FIELDS.SHORT_DESCRIPTION]).toBe('Short summary');
+    expect(values[ADMIN_BLOG_FORM_FIELDS.LONG_DESCRIPTION]).toBe('Full article body');
+    expect(values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]).toBeNull();
+  });
+
   it('resolves create vs edit mode and page title', () => {
     expect(resolveAdminBlogFormMode(undefined)).toBe(ADMIN_BLOG_FORM_MODE.CREATE);
     expect(resolveAdminBlogFormMode('plumbing')).toBe(ADMIN_BLOG_FORM_MODE.EDIT);

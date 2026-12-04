@@ -35,6 +35,7 @@ const BlogFormView = ({
   values,
   errors,
   isNotFound,
+  isLoadingPost = false,
   isSubmitDisabled,
   onFieldChange,
   onBannerFilesSelected,
@@ -42,6 +43,14 @@ const BlogFormView = ({
 }) => {
   if (isNotFound) {
     return <BlogFormNotFound copy={copy} />;
+  }
+
+  if (isLoadingPost) {
+    return (
+      <div className={ADMIN_BLOG_FORM_PAGE_CLASS}>
+        <p className={ADMIN_BLOG_FORM_SUBTITLE_CLASS}>{copy.loading}</p>
+      </div>
+    );
   }
 
   const bannerPreview = values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE];

@@ -29,19 +29,21 @@ export const createBlogFormValues = (post) => {
     return { ...ADMIN_BLOG_FORM_EMPTY_VALUES };
   }
 
-  const shortDescription = post.body ?? '';
+  const shortDescription = post.body ?? post.shortDescription ?? '';
   const longDescription = post.longDescription ?? shortDescription;
+  const bannerPreviewUrl =
+    'bannerUrl' in post ? post.bannerUrl || null : post.image || null;
 
   return {
     ...ADMIN_BLOG_FORM_EMPTY_VALUES,
     [ADMIN_BLOG_FORM_FIELDS.TITLE]: post.title ?? '',
     [ADMIN_BLOG_FORM_FIELDS.SHORT_DESCRIPTION]: shortDescription,
     [ADMIN_BLOG_FORM_FIELDS.LONG_DESCRIPTION]: longDescription,
-    [ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]: post.image
+    [ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]: bannerPreviewUrl
       ? {
           id: `existing-blog-banner-${post.id}`,
           name: 'banner',
-          previewUrl: post.image,
+          previewUrl: bannerPreviewUrl,
           isExisting: true,
         }
       : null,

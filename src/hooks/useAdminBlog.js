@@ -1,28 +1,69 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { buildAdminBlogEditRoute, buildAdminBlogNewRoute } from '../config';
 import { ADMIN_BLOG_COPY } from '../components/admin/blog/blogCopy';
-import { ADMIN_BLOG_PAGE_SIZE, ADMIN_BLOG_SEED } from '../components/admin/blog/blogData';
+import { ADMIN_BLOG_PAGE_SIZE } from '../components/admin/blog/blogData';
 import {
   clampPage,
   formatBlogPostsCount,
   getPaginationItems,
   getTotalPages,
-  paginatePosts,
   removePostById,
   shouldShowBlogPagination,
 } from '../components/admin/blog/blogUtils';
+import { fetchAdminBlogs } from '../services/adminBlogs';
 
 const useAdminBlog = () => {
   const navigate = useNavigate();
-  const [posts, setPosts] = useState(ADMIN_BLOG_SEED);
+  const [posts, setPosts] = useState([]);
+  const [totalPosts, setTotalPosts] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pendingDeletePostId, setPendingDeletePostId] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadPosts = async () => {
+      setIsLoading(true);
+
+      const result = await fetchAdminBlogs({
+        page: currentPage,
+        limit: ADMIN_BLOG_PAGE_SIZE,
+      });
+
+      if (!isActive) {
+        return;
+      }
+
+      if (result.error) {
+        setPosts([]);
+        setTotalPosts(0);
+        toast.error(
+          result.error?.data?.message ??
+            result.error?.message ??
+            ADMIN_BLOG_COPY.toasts.loadFailed,
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      setPosts(result.posts);
+      setTotalPosts(result.total);
+      setIsLoading(false);
+    };
+
+    loadPosts();
+
+    return () => {
+      isActive = false;
+    };
+  }, [currentPage]);
 
   const totalPages = useMemo(
-    () => getTotalPages(posts.length, ADMIN_BLOG_PAGE_SIZE),
-    [posts.length],
+    () => getTotalPages(totalPosts, ADMIN_BLOG_PAGE_SIZE),
+    [totalPosts],
   );
 
   const activePage = useMemo(
@@ -30,14 +71,9 @@ const useAdminBlog = () => {
     [currentPage, totalPages],
   );
 
-  const paginatedPosts = useMemo(
-    () => paginatePosts(posts, activePage, ADMIN_BLOG_PAGE_SIZE),
-    [activePage, posts],
-  );
-
   const postsCountLabel = useMemo(
-    () => formatBlogPostsCount(posts.length),
-    [posts.length],
+    () => formatBlogPostsCount(totalPosts),
+    [totalPosts],
   );
 
   const pendingDeletePost = useMemo(
@@ -47,7 +83,7 @@ const useAdminBlog = () => {
 
   const pagination = useMemo(
     () => ({
-      isVisible: shouldShowBlogPagination(posts.length, ADMIN_BLOG_PAGE_SIZE),
+      isVisible: shouldShowBlogPagination(totalPosts, ADMIN_BLOG_PAGE_SIZE),
       currentPage: activePage,
       totalPages,
       pageItems: getPaginationItems(activePage, totalPages),
@@ -57,7 +93,7 @@ const useAdminBlog = () => {
       onNext: () => setCurrentPage((page) => clampPage(page + 1, totalPages)),
       onPageChange: (page) => setCurrentPage(clampPage(page, totalPages)),
     }),
-    [activePage, posts.length, totalPages],
+    [activePage, totalPages, totalPosts],
   );
 
   const handleAddBlog = useCallback(() => {
@@ -85,6 +121,7 @@ const useAdminBlog = () => {
     }
 
     setPosts((currentPosts) => removePostById(currentPosts, pendingDeletePostId));
+    setTotalPosts((count) => Math.max(0, count - 1));
     setPendingDeletePostId(null);
     toast.success(ADMIN_BLOG_COPY.toasts.deleted);
   }, [pendingDeletePostId]);
@@ -92,7 +129,7 @@ const useAdminBlog = () => {
   return {
     copy: ADMIN_BLOG_COPY,
     postsCountLabel,
-    posts: paginatedPosts,
+    posts,
     pagination,
     deletePostTitle: pendingDeletePost?.title ?? '',
     isDeleteModalOpen: Boolean(pendingDeletePostId),
@@ -101,6 +138,7 @@ const useAdminBlog = () => {
     onDeletePost: handleDeletePost,
     onCloseDeleteModal: handleCloseDeleteModal,
     onConfirmDeletePost: handleConfirmDeletePost,
+    isLoading,
   };
 };
 

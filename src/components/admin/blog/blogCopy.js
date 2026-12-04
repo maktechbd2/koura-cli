@@ -26,5 +26,6 @@ export const ADMIN_BLOG_COPY = {
   toasts: {
     added: 'Blog post draft created.',
     deleted: 'Blog post deleted.',
+    loadFailed: 'Failed to load blog posts.',
   },
 };

@@ -67,8 +67,8 @@ export const API_ENDPOINTS = {
   },
 
   BLOG: {
-    LIST: "/blog",
-    BY_ID: (id) => `/blog/${id}`,
+    LIST: "/api/blogs",
+    BY_ID: (id) => `/api/blogs/${id}`,
   },
 
   JOBS: {
