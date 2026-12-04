@@ -18,7 +18,7 @@ import {
   getTotalPages,
   shouldShowAdsPagination,
 } from '../components/admin/ads/adsUtils';
-import { fetchAdminAds } from '../services/adminAds';
+import { deleteAdminAd, fetchAdminAds } from '../services/adminAds';
 
 const useAdminAds = () => {
   const navigate = useNavigate();
@@ -28,6 +28,7 @@ const useAdminAds = () => {
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState(ADS_ALL_FILTER_ID);
   const [currentPage, setCurrentPage] = useState(ADS_FIRST_PAGE);
   const [pendingDeleteAdId, setPendingDeleteAdId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -142,15 +143,35 @@ const useAdminAds = () => {
   }, []);
 
   const handleCloseDeleteModal = useCallback(() => {
-    setPendingDeleteAdId(null);
-  }, []);
-
-  const handleConfirmDeleteAd = useCallback(() => {
-    if (!pendingDeleteAdId) {
+    if (isDeleting) {
       return;
     }
 
-    const remainingOnPage = ads.filter((ad) => ad.id !== pendingDeleteAdId).length;
+    setPendingDeleteAdId(null);
+  }, [isDeleting]);
+
+  const handleConfirmDeleteAd = useCallback(async () => {
+    if (!pendingDeleteAdId || isDeleting) {
+      return;
+    }
+
+    setIsDeleting(true);
+
+    const { success, error } = await deleteAdminAd(pendingDeleteAdId);
+
+    setIsDeleting(false);
+
+    if (!success || error) {
+      toast.error(
+        error?.data?.message ??
+          error?.message ??
+          ADS_COPY.toasts.deleteFailed,
+      );
+      return;
+    }
+
+    const deletedId = pendingDeleteAdId;
+    const remainingOnPage = ads.filter((ad) => ad.id !== deletedId).length;
     const nextTotal = Math.max(0, totalAds - 1);
 
     setPendingDeleteAdId(null);
@@ -162,9 +183,9 @@ const useAdminAds = () => {
       return;
     }
 
-    setAds((currentAds) => deleteAdById(currentAds, pendingDeleteAdId));
+    setAds((currentAds) => deleteAdById(currentAds, deletedId));
     setTotalAds(nextTotal);
-  }, [ads, currentPage, pendingDeleteAdId, totalAds]);
+  }, [ads, currentPage, isDeleting, pendingDeleteAdId, totalAds]);
 
   return {
     copy: ADS_COPY,
@@ -176,6 +197,7 @@ const useAdminAds = () => {
     pagination,
     deleteAdTitle: pendingDeleteAd?.title ?? '',
     isDeleteModalOpen: Boolean(pendingDeleteAdId),
+    isDeleting,
     isLoading,
     onCategoryFilterChange: handleCategoryFilterChange,
     onSubcategoryFilterChange: handleSubcategoryFilterChange,

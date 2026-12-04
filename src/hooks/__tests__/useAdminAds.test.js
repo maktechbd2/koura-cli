@@ -7,7 +7,7 @@ import {
   buildAdminAdsEditRoute,
   buildAdminAdsNewRoute,
 } from '../../config';
-import { fetchAdminAds } from '../../services/adminAds';
+import { deleteAdminAd, fetchAdminAds } from '../../services/adminAds';
 import useAdminAds from '../useAdminAds';
 
 const mockNavigate = jest.fn();
@@ -27,6 +27,7 @@ jest.mock('react-hot-toast', () => ({
 
 jest.mock('../../services/adminAds', () => ({
   fetchAdminAds: jest.fn(),
+  deleteAdminAd: jest.fn(),
 }));
 
 const API_ADS = [
@@ -122,7 +123,9 @@ describe('useAdminAds', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('confirms delete and closes the modal with a success toast', async () => {
+  it('confirms delete via DELETE /api/ads/:id and closes the modal', async () => {
+    deleteAdminAd.mockResolvedValue({ success: true, error: null });
+
     const { result } = renderUseAdminAds();
 
     await waitFor(() => {
@@ -135,10 +138,11 @@ describe('useAdminAds', () => {
       result.current.onDeleteAd(adId);
     });
 
-    act(() => {
-      result.current.onConfirmDeleteAd();
+    await act(async () => {
+      await result.current.onConfirmDeleteAd();
     });
 
+    expect(deleteAdminAd).toHaveBeenCalledWith(adId);
     expect(result.current.isDeleteModalOpen).toBe(false);
     expect(toast.success).toHaveBeenCalledWith(ADS_COPY.toasts.deleted);
     expect(result.current.ads.every((ad) => ad.id !== adId)).toBe(true);

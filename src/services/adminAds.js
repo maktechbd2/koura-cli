@@ -1,3 +1,7 @@
+import {
+  ADMIN_SERVICE_FORM_FIELDS,
+  ADMIN_SERVICE_FORM_TEXT_LINE_KEYS,
+} from '../components/admin/serviceForm/adminServiceFormData';
 import { SERVICE_DETAILS_CONTENT } from '../components/serviceDetails/serviceDetailsCopy';
 import { SERVICE_PACKAGES } from '../components/serviceDetails/serviceDetailsData';
 import { POSTED_MEDIA_DEFAULT_IMAGE } from './postedMediaStore';
@@ -153,4 +157,168 @@ export const fetchAdminAdById = async (adId) => {
     details: mapApiAdToDetails(data?.ad ?? null),
     error: null,
   };
+};
+
+const textLineValues = (rows) =>
+  (Array.isArray(rows) ? rows : [])
+    .map((row) => String(row?.[ADMIN_SERVICE_FORM_TEXT_LINE_KEYS.VALUE] ?? '').trim())
+    .filter(Boolean);
+
+export const mapAdminFormValuesToAdPayload = (formValues) => {
+  const standardFeatured = textLineValues(
+    formValues[ADMIN_SERVICE_FORM_FIELDS.STANDARD_FEATURED],
+  );
+  const premiumFeatured = textLineValues(
+    formValues[ADMIN_SERVICE_FORM_FIELDS.PREMIUM_FEATURED],
+  );
+
+  return {
+    categoryId: String(formValues[ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID] ?? '').trim(),
+    subCategoryId: String(formValues[ADMIN_SERVICE_FORM_FIELDS.SUBCATEGORY_ID] ?? '').trim(),
+    title: String(formValues[ADMIN_SERVICE_FORM_FIELDS.TITLE] ?? '').trim(),
+    shortDescription: String(
+      formValues[ADMIN_SERVICE_FORM_FIELDS.SHORT_DESCRIPTION] ?? '',
+    ).trim(),
+    longDescription: String(
+      formValues[ADMIN_SERVICE_FORM_FIELDS.LONG_DESCRIPTION] ?? '',
+    ).trim(),
+    durationLabel: String(formValues[ADMIN_SERVICE_FORM_FIELDS.DURATION] ?? '').trim(),
+    standardPrice: toMoneyNumber(formValues[ADMIN_SERVICE_FORM_FIELDS.STANDARD_PRICE]),
+    premiumPrice: toMoneyNumber(formValues[ADMIN_SERVICE_FORM_FIELDS.PREMIUM_PRICE]),
+    isActive: true,
+    features: [
+      ...standardFeatured.map((text) => ({ tier: FEATURE_TIER.STANDARD, text })),
+      ...premiumFeatured.map((text) => ({ tier: FEATURE_TIER.PREMIUM, text })),
+    ],
+    included: textLineValues(formValues[ADMIN_SERVICE_FORM_FIELDS.INCLUDED]),
+    excluded: textLineValues(formValues[ADMIN_SERVICE_FORM_FIELDS.NOT_INCLUDED]),
+  };
+};
+
+export const buildAdminAdFormData = ({
+  payload,
+  bannerFile,
+  imageFiles = [],
+  removeBanner = false,
+} = {}) => {
+  const formData = new FormData();
+  formData.append('data', JSON.stringify(payload ?? {}));
+
+  if (bannerFile instanceof File) {
+    formData.append('banner', bannerFile);
+  } else if (removeBanner) {
+    formData.append('removeBanner', 'true');
+  }
+
+  (Array.isArray(imageFiles) ? imageFiles : []).forEach((file) => {
+    if (file instanceof File) {
+      formData.append('images', file);
+    }
+  });
+
+  return formData;
+};
+
+export const createAdminAd = async ({
+  formValues,
+  bannerFile,
+  imageFiles = [],
+} = {}) => {
+  const payload = mapAdminFormValuesToAdPayload(formValues);
+  const formData = buildAdminAdFormData({
+    payload,
+    bannerFile,
+    imageFiles,
+  });
+
+  const { data, error } = await httpMethods.post(API_ENDPOINTS.ADS.LIST, formData);
+
+  if (error) {
+    return { details: null, error };
+  }
+
+  return {
+    details: mapApiAdToDetails(data?.ad ?? null),
+    error: null,
+  };
+};
+
+export const updateAdminAd = async (
+  adId,
+  {
+    formValues,
+    bannerFile,
+    imageFiles = [],
+    removeBanner = false,
+    removeImageIds = [],
+  } = {},
+) => {
+  if (!adId) {
+    return { details: null, error: { message: 'Missing ad id' } };
+  }
+
+  const uniqueRemoveImageIds = [
+    ...new Set(
+      (Array.isArray(removeImageIds) ? removeImageIds : []).filter(Boolean).map(String),
+    ),
+  ];
+
+  const payload = {
+    ...mapAdminFormValuesToAdPayload(formValues),
+    ...(uniqueRemoveImageIds.length > 0 ? { removeImageIds: uniqueRemoveImageIds } : {}),
+  };
+
+  const hasMultipart =
+    bannerFile instanceof File ||
+    removeBanner ||
+    (Array.isArray(imageFiles) ? imageFiles : []).some((file) => file instanceof File);
+
+  const { data, error } = hasMultipart
+    ? await httpMethods.patch(
+        API_ENDPOINTS.ADS.BY_ID(adId),
+        buildAdminAdFormData({
+          payload,
+          bannerFile,
+          imageFiles,
+          removeBanner,
+        }),
+      )
+    : await httpMethods.patch(API_ENDPOINTS.ADS.BY_ID(adId), payload);
+
+  if (error) {
+    return { details: null, error };
+  }
+
+  return {
+    details: mapApiAdToDetails(data?.ad ?? null),
+    error: null,
+  };
+};
+
+export const deleteAdminAd = async (adId) => {
+  if (!adId) {
+    return { success: false, error: { message: 'Missing ad id' } };
+  }
+
+  const { error } = await httpMethods.delete(API_ENDPOINTS.ADS.BY_ID(adId));
+
+  if (error) {
+    return { success: false, error };
+  }
+
+  return { success: true, error: null };
+};
+
+export const deleteAdminAdImage = async (imageId) => {
+  if (!imageId) {
+    return { success: false, error: { message: 'Missing image id' } };
+  }
+
+  const { error } = await httpMethods.delete(API_ENDPOINTS.ADS.IMAGE_BY_ID(imageId));
+
+  if (error) {
+    return { success: false, error };
+  }
+
+  return { success: true, error: null };
 };
