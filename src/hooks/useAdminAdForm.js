@@ -15,16 +15,28 @@ import {
   ADMIN_SERVICE_FORM_CATEGORY_OPTIONS,
   ADMIN_SERVICE_FORM_FIELDS,
   ADMIN_SERVICE_FORM_MODE,
+  ADMIN_SERVICE_FORM_ROW_ID_PREFIX,
+  ADMIN_SERVICE_FORM_TEXT_LINE_KEYS,
   createEmptyAdminServiceFormValues,
+  createEmptyTextLineRow,
   getAdminServiceFormSubcategoryOptions,
 } from '../components/admin/serviceForm/adminServiceFormData';
 import {
+  appendAdminServiceFormRow,
+  createAdminServiceFormRowId,
   createBannerImageFromFile,
   createOtherImagesFromFiles,
+  removeAdminServiceFormRow,
   revokePreviewUrl,
   revokePreviewUrls,
+  updateAdminServiceFormRowField,
 } from '../components/admin/serviceForm/adminServiceFormUtils';
-import { fetchAdminAdById } from '../services/adminAds';
+import {
+  createAdminAd,
+  deleteAdminAdImage,
+  fetchAdminAdById,
+  updateAdminAd,
+} from '../services/adminAds';
 import { fetchAdminCategories } from '../services/adminServices';
 
 const useAdminAdForm = () => {
@@ -35,10 +47,24 @@ const useAdminAdForm = () => {
 
   const [details, setDetails] = useState(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(isEditMode);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isNotFound, setIsNotFound] = useState(false);
   const [apiCategories, setApiCategories] = useState([]);
   const [values, setValues] = useState(() => createEmptyAdminServiceFormValues());
   const [errors, setErrors] = useState({});
+  const initialBannerUrlRef = useRef(null);
+  const pendingRemoveImageIdsRef = useRef([]);
+  const getRowSequenceSeed = useCallback((formValues) => {
+    const countRows = (fieldName) => Math.max(1, (formValues?.[fieldName] ?? []).length);
+
+    return {
+      standardFeatured: countRows(ADMIN_SERVICE_FORM_FIELDS.STANDARD_FEATURED),
+      premiumFeatured: countRows(ADMIN_SERVICE_FORM_FIELDS.PREMIUM_FEATURED),
+      included: countRows(ADMIN_SERVICE_FORM_FIELDS.INCLUDED),
+      notIncluded: countRows(ADMIN_SERVICE_FORM_FIELDS.NOT_INCLUDED),
+    };
+  }, []);
+  const rowSequenceRef = useRef(getRowSequenceSeed(values));
   const valuesRef = useRef(values);
   valuesRef.current = values;
 
@@ -79,6 +105,8 @@ const useAdminAdForm = () => {
       setIsNotFound(false);
       setValues(createEmptyAdminServiceFormValues());
       setErrors({});
+      initialBannerUrlRef.current = null;
+      pendingRemoveImageIdsRef.current = [];
       return undefined;
     }
 
@@ -87,6 +115,7 @@ const useAdminAdForm = () => {
     const loadDetails = async () => {
       setIsLoadingDetails(true);
       setIsNotFound(false);
+      pendingRemoveImageIdsRef.current = [];
 
       const { details: nextDetails, error } = await fetchAdminAdById(adId);
 
@@ -98,6 +127,7 @@ const useAdminAdForm = () => {
         setDetails(null);
         setIsNotFound(true);
         setIsLoadingDetails(false);
+        initialBannerUrlRef.current = null;
         toast.error(
           error?.data?.message ??
             error?.message ??
@@ -106,8 +136,12 @@ const useAdminAdForm = () => {
         return;
       }
 
+      const nextValues = createAdminAdFormValues(nextDetails);
       setDetails(nextDetails);
-      setValues(createAdminAdFormValues(nextDetails));
+      initialBannerUrlRef.current =
+        nextDetails.service?.bannerUrl || nextDetails.service?.image || null;
+      setValues(nextValues);
+      rowSequenceRef.current = getRowSequenceSeed(nextValues);
       setErrors({});
       setIsLoadingDetails(false);
     };
@@ -117,7 +151,7 @@ const useAdminAdForm = () => {
     return () => {
       isActive = false;
     };
-  }, [adId, isEditMode]);
+  }, [adId, getRowSequenceSeed, isEditMode]);
 
   useEffect(
     () => () => {
@@ -191,6 +225,86 @@ const useAdminAdForm = () => {
     [],
   );
 
+  const textLineFieldConfig = useMemo(
+    () => ({
+      [ADMIN_SERVICE_FORM_FIELDS.STANDARD_FEATURED]: {
+        sequenceKey: 'standardFeatured',
+        prefix: ADMIN_SERVICE_FORM_ROW_ID_PREFIX.STANDARD_FEATURED,
+      },
+      [ADMIN_SERVICE_FORM_FIELDS.PREMIUM_FEATURED]: {
+        sequenceKey: 'premiumFeatured',
+        prefix: ADMIN_SERVICE_FORM_ROW_ID_PREFIX.PREMIUM_FEATURED,
+      },
+      [ADMIN_SERVICE_FORM_FIELDS.INCLUDED]: {
+        sequenceKey: 'included',
+        prefix: ADMIN_SERVICE_FORM_ROW_ID_PREFIX.INCLUDED,
+      },
+      [ADMIN_SERVICE_FORM_FIELDS.NOT_INCLUDED]: {
+        sequenceKey: 'notIncluded',
+        prefix: ADMIN_SERVICE_FORM_ROW_ID_PREFIX.NOT_INCLUDED,
+      },
+    }),
+    [],
+  );
+
+  const handleTextLineChange = useCallback(
+    (fieldName) => (rowId) => (event) => {
+      const nextValue = event.target.value;
+      setValues((current) => ({
+        ...current,
+        [fieldName]: updateAdminServiceFormRowField(
+          current[fieldName],
+          rowId,
+          ADMIN_SERVICE_FORM_TEXT_LINE_KEYS.VALUE,
+          nextValue,
+        ),
+      }));
+      setErrors((current) => {
+        if (!current[fieldName]) {
+          return current;
+        }
+        const nextErrors = { ...current };
+        delete nextErrors[fieldName];
+        return nextErrors;
+      });
+    },
+    [],
+  );
+
+  const handleAddTextLine = useCallback(
+    (fieldName) => () => {
+      const config = textLineFieldConfig[fieldName];
+      if (!config) {
+        return;
+      }
+
+      rowSequenceRef.current[config.sequenceKey] += 1;
+      const nextId = createAdminServiceFormRowId(
+        config.prefix,
+        rowSequenceRef.current[config.sequenceKey],
+      );
+
+      setValues((current) => ({
+        ...current,
+        [fieldName]: appendAdminServiceFormRow(
+          current[fieldName],
+          createEmptyTextLineRow(nextId),
+        ),
+      }));
+    },
+    [textLineFieldConfig],
+  );
+
+  const handleRemoveTextLine = useCallback(
+    (fieldName) => (rowId) => {
+      setValues((current) => ({
+        ...current,
+        [fieldName]: removeAdminServiceFormRow(current[fieldName], rowId),
+      }));
+    },
+    [],
+  );
+
   const handleBannerFilesSelected = useCallback(async (files) => {
     const selectedFiles = Array.isArray(files) ? files : Array.from(files ?? []);
     const limitError = assertAdBannerFileLimit(selectedFiles);
@@ -240,8 +354,53 @@ const useAdminAdForm = () => {
     }));
   }, []);
 
+  const handleRemoveBannerImage = useCallback(() => {
+    setValues((current) => {
+      revokePreviewUrl(current[ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE]);
+      return {
+        ...current,
+        [ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE]: null,
+      };
+    });
+  }, []);
+
+  const handleRemoveOtherImage = useCallback(async (imageId) => {
+    const currentImages = valuesRef.current[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES] ?? [];
+    const imageToRemove = currentImages.find((image) => image.id === imageId);
+
+    if (!imageToRemove) {
+      return;
+    }
+
+    if (imageToRemove.isExisting) {
+      const { success, error } = await deleteAdminAdImage(imageId);
+
+      if (!success || error) {
+        toast.error(
+          error?.data?.message ??
+            error?.message ??
+            ADMIN_AD_FORM_COPY.toasts.imageDeleteFailed,
+        );
+        return;
+      }
+
+      pendingRemoveImageIdsRef.current = pendingRemoveImageIdsRef.current.filter(
+        (pendingId) => pendingId !== String(imageId),
+      );
+      toast.success(ADMIN_AD_FORM_COPY.toasts.imageDeleted);
+    }
+
+    revokePreviewUrl(imageToRemove);
+    setValues((current) => ({
+      ...current,
+      [ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]: (
+        current[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES] ?? []
+      ).filter((image) => image.id !== imageId),
+    }));
+  }, []);
+
   const handleSubmit = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
 
       const nextErrors = validateAdminAdForm(values, {
@@ -253,14 +412,82 @@ const useAdminAdForm = () => {
         return;
       }
 
-      toast.success(
-        isEditMode
-          ? ADMIN_AD_FORM_COPY.toasts.updated
-          : ADMIN_AD_FORM_COPY.toasts.created,
-      );
-      navigate(ROUTES.ADMIN_ADS);
+      if (isSubmitting) {
+        return;
+      }
+
+      const bannerImage = values[ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE];
+      const bannerFile = bannerImage?.file instanceof File ? bannerImage.file : null;
+      const imageFiles = (values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES] ?? [])
+        .map((image) => image?.file)
+        .filter((file) => file instanceof File);
+
+      if (isEditMode) {
+        const removeBanner = Boolean(initialBannerUrlRef.current && !bannerImage);
+
+        setIsSubmitting(true);
+
+        const { details: updatedDetails, error } = await updateAdminAd(adId, {
+          formValues: values,
+          bannerFile,
+          imageFiles,
+          removeBanner,
+          removeImageIds: pendingRemoveImageIdsRef.current,
+        });
+
+        setIsSubmitting(false);
+
+        if (error || !updatedDetails?.service?.id) {
+          toast.error(
+            error?.data?.message ??
+              error?.message ??
+              ADMIN_AD_FORM_COPY.toasts.updateFailed,
+          );
+          return;
+        }
+
+        pendingRemoveImageIdsRef.current = [];
+        toast.success(ADMIN_AD_FORM_COPY.toasts.updated);
+        revokePreviewUrl(bannerImage);
+        revokePreviewUrls(values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]);
+        navigate(ROUTES.ADMIN_ADS, { replace: true });
+        return;
+      }
+
+      if (!(bannerFile instanceof File)) {
+        setErrors((current) => ({
+          ...current,
+          [ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE]:
+            ADMIN_AD_FORM_COPY.errors.bannerRequired,
+        }));
+        return;
+      }
+
+      setIsSubmitting(true);
+
+      const { details: createdDetails, error } = await createAdminAd({
+        formValues: values,
+        bannerFile,
+        imageFiles,
+      });
+
+      setIsSubmitting(false);
+
+      if (error || !createdDetails?.service?.id) {
+        toast.error(
+          error?.data?.message ??
+            error?.message ??
+            ADMIN_AD_FORM_COPY.toasts.createFailed,
+        );
+        return;
+      }
+
+      toast.success(ADMIN_AD_FORM_COPY.toasts.created);
+      revokePreviewUrl(bannerImage);
+      revokePreviewUrls(values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]);
+      navigate(ROUTES.ADMIN_ADS, { replace: true });
     },
-    [isEditMode, navigate, values],
+    [adId, isEditMode, isSubmitting, navigate, values],
   );
 
   return {
@@ -275,10 +502,16 @@ const useAdminAdForm = () => {
     subcategoryOptions,
     isNotFound,
     isLoadingDetails,
+    isSubmitting,
     details,
     onFieldChange: handleFieldChange,
+    onTextLineChange: handleTextLineChange,
+    onAddTextLine: handleAddTextLine,
+    onRemoveTextLine: handleRemoveTextLine,
     onBannerFilesSelected: handleBannerFilesSelected,
     onOtherFilesSelected: handleOtherFilesSelected,
+    onRemoveBannerImage: handleRemoveBannerImage,
+    onRemoveOtherImage: handleRemoveOtherImage,
     onSubmit: handleSubmit,
   };
 };

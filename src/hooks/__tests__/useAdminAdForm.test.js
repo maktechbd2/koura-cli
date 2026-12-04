@@ -4,7 +4,12 @@ import toast from 'react-hot-toast';
 import { ADMIN_AD_FORM_COPY } from '../../components/admin/adsForm/adsFormCopy';
 import { ADMIN_SERVICE_FORM_FIELDS } from '../../components/admin/serviceForm/adminServiceFormData';
 import { ROUTES } from '../../config';
-import { fetchAdminAdById } from '../../services/adminAds';
+import {
+  createAdminAd,
+  deleteAdminAdImage,
+  fetchAdminAdById,
+  updateAdminAd,
+} from '../../services/adminAds';
 import { fetchAdminCategories } from '../../services/adminServices';
 import useAdminAdForm from '../useAdminAdForm';
 
@@ -25,6 +30,9 @@ jest.mock('react-hot-toast', () => ({
 
 jest.mock('../../services/adminAds', () => ({
   fetchAdminAdById: jest.fn(),
+  createAdminAd: jest.fn(),
+  updateAdminAd: jest.fn(),
+  deleteAdminAdImage: jest.fn(),
 }));
 
 jest.mock('../../services/adminServices', () => ({
@@ -106,6 +114,8 @@ describe('useAdminAdForm', () => {
       ],
       error: null,
     });
+    global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
+    global.URL.revokeObjectURL = jest.fn();
   });
 
   it('opens create mode with Ads page titles and list route', async () => {
@@ -146,7 +156,142 @@ describe('useAdminAdForm', () => {
     );
   });
 
-  it('submits a valid create form and returns to ads list', async () => {
+  it('creates an ad via POST /api/ads form-data', async () => {
+    createAdminAd.mockResolvedValue({
+      details: API_DETAILS,
+      error: null,
+    });
+
+    const { result } = renderCreateForm();
+    const includedId = result.current.values[ADMIN_SERVICE_FORM_FIELDS.INCLUDED][0].id;
+    const notIncludedId = result.current.values[ADMIN_SERVICE_FORM_FIELDS.NOT_INCLUDED][0].id;
+
+    await waitFor(() =>
+      expect(result.current.categoryOptions[0]?.id).toBe('cmwu8pcic000ew5dsbdbg70z4'),
+    );
+
+    act(() => {
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID)({
+        target: { value: 'cmwu8pcic000ew5dsbdbg70z4' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.SUBCATEGORY_ID)({
+        target: { value: 'cmwu8pcjp000gw5ds18yloxx9' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.DURATION)({
+        target: { value: '1-2 hrs' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.STANDARD_PRICE)({
+        target: { value: '$75.00' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.PREMIUM_PRICE)({
+        target: { value: '$100.00' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.TITLE)({
+        target: { value: 'Camera Installation' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.SHORT_DESCRIPTION)({
+        target: { value: 'Professional security camera service' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.LONG_DESCRIPTION)({
+        target: { value: 'Secure mounting, reliable wiring, and a careful finish.' },
+      });
+      result.current.onTextLineChange(ADMIN_SERVICE_FORM_FIELDS.INCLUDED)(includedId)({
+        target: { value: 'Included' },
+      });
+      result.current.onTextLineChange(ADMIN_SERVICE_FORM_FIELDS.NOT_INCLUDED)(notIncludedId)({
+        target: { value: 'Excluded' },
+      });
+    });
+
+    await act(async () => {
+      await result.current.onBannerFilesSelected([
+        new File(['banner'], 'banner.png', { type: 'image/png' }),
+      ]);
+    });
+
+    await act(async () => {
+      await result.current.onSubmit({ preventDefault: jest.fn() });
+    });
+
+    expect(createAdminAd).toHaveBeenCalledWith({
+      formValues: expect.objectContaining({
+        [ADMIN_SERVICE_FORM_FIELDS.TITLE]: 'Camera Installation',
+        [ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID]: 'cmwu8pcic000ew5dsbdbg70z4',
+      }),
+      bannerFile: expect.any(File),
+      imageFiles: [],
+    });
+    expect(toast.success).toHaveBeenCalledWith(ADMIN_AD_FORM_COPY.toasts.created);
+    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.ADMIN_ADS, { replace: true });
+  });
+
+  it('updates an ad via PATCH /api/ads/:id', async () => {
+    fetchAdminAdById.mockResolvedValue({ details: API_DETAILS, error: null });
+    updateAdminAd.mockResolvedValue({
+      details: {
+        ...API_DETAILS,
+        service: { ...API_DETAILS.service, title: 'Camera Replacement' },
+      },
+      error: null,
+    });
+
+    const { result } = renderEditForm(API_DETAILS.service.id);
+
+    await waitFor(() => expect(result.current.isLoadingDetails).toBe(false));
+
+    act(() => {
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.TITLE)({
+        target: { value: 'Camera Replacement' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.STANDARD_PRICE)({
+        target: { value: '$90.00' },
+      });
+      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.PREMIUM_PRICE)({
+        target: { value: '$140.00' },
+      });
+    });
+
+    await act(async () => {
+      await result.current.onSubmit({ preventDefault: jest.fn() });
+    });
+
+    expect(updateAdminAd).toHaveBeenCalledWith(API_DETAILS.service.id, {
+      formValues: expect.objectContaining({
+        [ADMIN_SERVICE_FORM_FIELDS.TITLE]: 'Camera Replacement',
+        [ADMIN_SERVICE_FORM_FIELDS.STANDARD_PRICE]: '$90.00',
+        [ADMIN_SERVICE_FORM_FIELDS.PREMIUM_PRICE]: '$140.00',
+      }),
+      bannerFile: null,
+      imageFiles: [],
+      removeBanner: false,
+      removeImageIds: [],
+    });
+    expect(toast.success).toHaveBeenCalledWith(ADMIN_AD_FORM_COPY.toasts.updated);
+    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.ADMIN_ADS, { replace: true });
+  });
+
+  it('deletes an existing gallery image via DELETE /api/ads/images/:imageId', async () => {
+    fetchAdminAdById.mockResolvedValue({ details: API_DETAILS, error: null });
+    deleteAdminAdImage.mockResolvedValue({ success: true, error: null });
+
+    const { result } = renderEditForm(API_DETAILS.service.id);
+
+    await waitFor(() => expect(result.current.isLoadingDetails).toBe(false));
+
+    await act(async () => {
+      await result.current.onRemoveOtherImage('img-gallery');
+    });
+
+    expect(deleteAdminAdImage).toHaveBeenCalledWith('img-gallery');
+    expect(
+      result.current.values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES].some(
+        (image) => image.id === 'img-gallery',
+      ),
+    ).toBe(false);
+    expect(toast.success).toHaveBeenCalledWith(ADMIN_AD_FORM_COPY.toasts.imageDeleted);
+  });
+
+  it('requires a banner before creating an ad', async () => {
     const { result } = renderCreateForm();
 
     await waitFor(() =>
@@ -178,21 +323,16 @@ describe('useAdminAdForm', () => {
       result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.LONG_DESCRIPTION)({
         target: { value: 'Long' },
       });
-      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.INCLUDED)({
-        target: { value: 'Included' },
-      });
-      result.current.onFieldChange(ADMIN_SERVICE_FORM_FIELDS.NOT_INCLUDED)({
-        target: { value: 'Not included' },
-      });
     });
 
-    act(() => {
-      result.current.onSubmit({ preventDefault: jest.fn() });
+    await act(async () => {
+      await result.current.onSubmit({ preventDefault: jest.fn() });
     });
 
     expect(result.current.errors[ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE]).toBe(
       ADMIN_AD_FORM_COPY.errors.bannerRequired,
     );
+    expect(createAdminAd).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
   });
