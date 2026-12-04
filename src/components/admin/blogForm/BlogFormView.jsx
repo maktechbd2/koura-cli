@@ -39,6 +39,7 @@ const BlogFormView = ({
   isSubmitDisabled,
   onFieldChange,
   onBannerFilesSelected,
+  onBannerRemove,
   onSubmit,
 }) => {
   if (isNotFound) {
@@ -85,6 +86,7 @@ const BlogFormView = ({
           previews={bannerPreview ? [bannerPreview] : []}
           previewImageClassName={ADMIN_BLOG_FORM_BANNER_PREVIEW_CLASS}
           onFilesSelected={onBannerFilesSelected}
+          onRemovePreview={onBannerRemove}
         />
 
         <button

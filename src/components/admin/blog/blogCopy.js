@@ -27,5 +27,6 @@ export const ADMIN_BLOG_COPY = {
     added: 'Blog post draft created.',
     deleted: 'Blog post deleted.',
     loadFailed: 'Failed to load blog posts.',
+    deleteFailed: 'Failed to delete blog post.',
   },
 };

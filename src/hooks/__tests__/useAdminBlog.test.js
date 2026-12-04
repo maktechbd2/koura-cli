@@ -26,6 +26,7 @@ jest.mock('react-hot-toast', () => ({
 jest.mock('../../services/httpMethods', () => ({
   httpMethods: {
     get: jest.fn(),
+    delete: jest.fn(),
   },
 }));
 
@@ -144,7 +145,9 @@ describe('useAdminBlog', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('confirms delete, closes the modal, and shows a success toast', async () => {
+  it('confirms delete via DELETE /api/blogs/:id', async () => {
+    httpMethods.delete.mockResolvedValue({ data: { success: true }, error: null });
+
     const { result } = renderUseAdminBlog();
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -153,14 +156,42 @@ describe('useAdminBlog', () => {
       result.current.onDeletePost('cmwx1hgdr000aw5jo3n8n9ny4');
     });
 
-    act(() => {
-      result.current.onConfirmDeletePost();
+    await act(async () => {
+      await result.current.onConfirmDeletePost();
     });
 
+    expect(httpMethods.delete).toHaveBeenCalledWith(
+      API_ENDPOINTS.BLOG.BY_ID('cmwx1hgdr000aw5jo3n8n9ny4'),
+    );
     expect(result.current.isDeleteModalOpen).toBe(false);
     expect(toast.success).toHaveBeenCalledWith(ADMIN_BLOG_COPY.toasts.deleted);
     expect(
       result.current.posts.every((post) => post.id !== 'cmwx1hgdr000aw5jo3n8n9ny4'),
+    ).toBe(true);
+  });
+
+  it('keeps the post and shows an error toast when delete fails', async () => {
+    httpMethods.delete.mockResolvedValue({
+      data: null,
+      error: { message: 'Delete failed' },
+    });
+
+    const { result } = renderUseAdminBlog();
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      result.current.onDeletePost('cmwx1hgdr000aw5jo3n8n9ny4');
+    });
+
+    await act(async () => {
+      await result.current.onConfirmDeletePost();
+    });
+
+    expect(result.current.isDeleteModalOpen).toBe(true);
+    expect(toast.error).toHaveBeenCalledWith('Delete failed');
+    expect(
+      result.current.posts.some((post) => post.id === 'cmwx1hgdr000aw5jo3n8n9ny4'),
     ).toBe(true);
   });
 

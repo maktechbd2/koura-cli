@@ -56,6 +56,7 @@ export const ADMIN_BLOG_FORM_COPY = {
     updated: 'Blog post updated successfully.',
     loadFailed: 'Failed to load blog post.',
     createFailed: 'Failed to create blog post.',
+    updateFailed: 'Failed to update blog post.',
   },
   loading: 'Loading blog post...',
 };

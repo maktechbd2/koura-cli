@@ -4,15 +4,19 @@ import {
   ADMIN_BLOG_PLACEHOLDER_IMAGE,
   buildAdminBlogFormData,
   createAdminBlog,
+  deleteAdminBlog,
   fetchAdminBlogById,
   fetchAdminBlogs,
   mapApiBlogToPost,
+  updateAdminBlog,
 } from '../adminBlogs';
 
 jest.mock('../httpMethods', () => ({
   httpMethods: {
     get: jest.fn(),
     post: jest.fn(),
+    patch: jest.fn(),
+    delete: jest.fn(),
   },
 }));
 
@@ -125,6 +129,67 @@ describe('adminBlogs', () => {
       longDescription: 'Full article body',
       bannerUrl: 'https://example.com/banner.png',
     });
+  });
+
+  it('updates a blog via PATCH /api/blogs/:id', async () => {
+    const bannerFile = new File(['banner'], 'banner.png', { type: 'image/png' });
+
+    httpMethods.patch.mockResolvedValue({
+      data: {
+        success: true,
+        blog: {
+          id: 'b1',
+          title: 'Updated Title',
+          shortDescription: 'Updated short',
+          longDescription: 'Updated long',
+          bannerUrl: 'https://example.com/new-banner.png',
+          readMinutes: 10,
+        },
+      },
+      error: null,
+    });
+
+    const result = await updateAdminBlog('b1', {
+      title: 'Updated Title',
+      shortDescription: 'Updated short',
+      longDescription: 'Updated long',
+      bannerFile,
+    });
+
+    expect(httpMethods.patch).toHaveBeenCalledWith(
+      API_ENDPOINTS.BLOG.BY_ID('b1'),
+      expect.any(FormData),
+    );
+    expect(result.error).toBeNull();
+    expect(result.post).toMatchObject({
+      id: 'b1',
+      title: 'Updated Title',
+      bannerUrl: 'https://example.com/new-banner.png',
+    });
+  });
+
+  it('appends removeBanner when clearing an existing banner', () => {
+    const formData = buildAdminBlogFormData({
+      title: 'Updated Title',
+      shortDescription: 'Short',
+      longDescription: 'Long',
+      removeBanner: true,
+    });
+
+    expect(formData.get('removeBanner')).toBe('true');
+    expect(formData.get('banner')).toBeNull();
+  });
+
+  it('deletes a blog via DELETE /api/blogs/:id', async () => {
+    httpMethods.delete.mockResolvedValue({
+      data: { success: true },
+      error: null,
+    });
+
+    const result = await deleteAdminBlog('b1');
+
+    expect(httpMethods.delete).toHaveBeenCalledWith(API_ENDPOINTS.BLOG.BY_ID('b1'));
+    expect(result).toEqual({ success: true, error: null });
   });
 
   it('fetches paginated blogs from /api/blogs', async () => {

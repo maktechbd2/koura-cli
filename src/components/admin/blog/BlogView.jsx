@@ -12,6 +12,7 @@ const BlogView = ({
   pagination,
   deletePostTitle,
   isDeleteModalOpen = false,
+  isDeleting = false,
   onAddBlog,
   onEditPost,
   onDeletePost,
@@ -39,6 +40,7 @@ const BlogView = ({
       <BlogDeleteModal
         copy={copy}
         postTitle={deletePostTitle}
+        isDeleting={isDeleting}
         onClose={onCloseDeleteModal}
         onConfirm={onConfirmDeletePost}
       />

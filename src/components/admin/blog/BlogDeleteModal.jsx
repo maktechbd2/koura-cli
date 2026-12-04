@@ -18,10 +18,15 @@ import {
 const BlogDeleteModal = ({
   copy = ADMIN_BLOG_COPY,
   postTitle,
+  isDeleting = false,
   onClose,
   onConfirm,
 }) => {
   const handleOverlayClick = (event) => {
+    if (isDeleting) {
+      return;
+    }
+
     if (event.target === event.currentTarget) {
       onClose();
     }
@@ -46,6 +51,7 @@ const BlogDeleteModal = ({
             type="button"
             aria-label={copy.deleteModal.closeLabel}
             onClick={onClose}
+            disabled={isDeleting}
             className={ADMIN_BLOG_DELETE_CLOSE_CLASS}
           >
             <X size={ADMIN_BLOG_DELETE_CLOSE_ICON_SIZE_PX} aria-hidden="true" />
@@ -62,6 +68,7 @@ const BlogDeleteModal = ({
               type="button"
               className={ADMIN_BLOG_DELETE_CANCEL_CLASS}
               onClick={onClose}
+              disabled={isDeleting}
             >
               {copy.deleteModal.cancel}
             </button>
@@ -69,6 +76,7 @@ const BlogDeleteModal = ({
               type="button"
               className={ADMIN_BLOG_DELETE_CONFIRM_CLASS}
               onClick={onConfirm}
+              disabled={isDeleting}
             >
               {copy.deleteModal.confirm}
             </button>

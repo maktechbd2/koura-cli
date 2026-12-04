@@ -52,7 +52,7 @@ export const createBlogFormValues = (post) => {
 
 const hasText = (value) => String(value || '').trim().length > 0;
 
-export const validateBlogForm = (values) => {
+export const validateBlogForm = (values, { requireBanner = true } = {}) => {
   const errors = {};
 
   if (!hasText(values[ADMIN_BLOG_FORM_FIELDS.TITLE])) {
@@ -69,15 +69,15 @@ export const validateBlogForm = (values) => {
       ADMIN_BLOG_FORM_COPY.errors.longDescriptionRequired;
   }
 
-  if (!values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]) {
+  if (requireBanner && !values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]) {
     errors[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE] = ADMIN_BLOG_FORM_COPY.errors.bannerRequired;
   }
 
   return errors;
 };
 
-export const isBlogFormReady = (values) =>
-  Object.keys(validateBlogForm(values)).length === 0;
+export const isBlogFormReady = (values, options) =>
+  Object.keys(validateBlogForm(values, options)).length === 0;
 
 export const assertBlogBannerFileLimit = (fileCount) => {
   if (fileCount > ADMIN_BLOG_FORM_BANNER_MAX_FILES) {

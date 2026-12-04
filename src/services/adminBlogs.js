@@ -84,6 +84,7 @@ export const buildAdminBlogFormData = ({
   shortDescription,
   longDescription,
   bannerFile,
+  removeBanner = false,
 } = {}) => {
   const formData = new FormData();
 
@@ -93,6 +94,8 @@ export const buildAdminBlogFormData = ({
 
   if (bannerFile instanceof File) {
     formData.append('banner', bannerFile);
+  } else if (removeBanner) {
+    formData.append('removeBanner', 'true');
   }
 
   return formData;
@@ -121,4 +124,55 @@ export const createAdminBlog = async ({
     post: mapApiBlogToPost(data?.blog ?? null),
     error: null,
   };
+};
+
+export const updateAdminBlog = async (
+  blogId,
+  {
+    title,
+    shortDescription,
+    longDescription,
+    bannerFile,
+    removeBanner = false,
+  } = {},
+) => {
+  if (!blogId) {
+    return { post: null, error: { message: 'Missing blog id' } };
+  }
+
+  const formData = buildAdminBlogFormData({
+    title,
+    shortDescription,
+    longDescription,
+    bannerFile,
+    removeBanner,
+  });
+
+  const { data, error } = await httpMethods.patch(
+    API_ENDPOINTS.BLOG.BY_ID(blogId),
+    formData,
+  );
+
+  if (error) {
+    return { post: null, error };
+  }
+
+  return {
+    post: mapApiBlogToPost(data?.blog ?? null),
+    error: null,
+  };
+};
+
+export const deleteAdminBlog = async (blogId) => {
+  if (!blogId) {
+    return { success: false, error: { message: 'Missing blog id' } };
+  }
+
+  const { error } = await httpMethods.delete(API_ENDPOINTS.BLOG.BY_ID(blogId));
+
+  if (error) {
+    return { success: false, error };
+  }
+
+  return { success: true, error: null };
 };

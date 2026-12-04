@@ -7,7 +7,11 @@ import {
   ADMIN_BLOG_FORM_MODE,
 } from '../../components/admin/blogForm/blogFormData';
 import { ROUTES } from '../../config';
-import { createAdminBlog, fetchAdminBlogById } from '../../services/adminBlogs';
+import {
+  createAdminBlog,
+  fetchAdminBlogById,
+  updateAdminBlog,
+} from '../../services/adminBlogs';
 import useAdminBlogForm from '../useAdminBlogForm';
 
 jest.mock('react-hot-toast', () => ({
@@ -21,6 +25,7 @@ jest.mock('react-hot-toast', () => ({
 jest.mock('../../services/adminBlogs', () => ({
   createAdminBlog: jest.fn(),
   fetchAdminBlogById: jest.fn(),
+  updateAdminBlog: jest.fn(),
 }));
 
 const apiPost = {
@@ -29,8 +34,8 @@ const apiPost = {
   body: 'Discover the common kitchen and bathroom habits that lead to stubborn clogs.',
   longDescription:
     'Many severe drain clogs are the direct result of everyday routines rather than sudden accidents.',
-  bannerUrl: null,
-  image: '/placeholder.png',
+  bannerUrl: 'https://example.com/banner.png',
+  image: 'https://example.com/banner.png',
 };
 
 const renderFormHook = (initialPath) =>
@@ -147,7 +152,68 @@ describe('useAdminBlogForm', () => {
     expect(result.current.values[ADMIN_BLOG_FORM_FIELDS.LONG_DESCRIPTION]).toBe(
       apiPost.longDescription,
     );
-    expect(result.current.values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]).toBeNull();
+    expect(result.current.values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]?.previewUrl).toBe(
+      apiPost.bannerUrl,
+    );
+  });
+
+  it('updates a blog via PATCH /api/blogs/:id form-data', async () => {
+    fetchAdminBlogById.mockResolvedValue({ post: apiPost, error: null });
+    updateAdminBlog.mockResolvedValue({
+      post: { ...apiPost, title: 'Updated Title' },
+      error: null,
+    });
+
+    const { result } = renderFormHook(`/admin/blog/${apiPost.id}/edit`);
+
+    await waitFor(() => expect(result.current.isLoadingPost).toBe(false));
+
+    act(() => {
+      result.current.onFieldChange(ADMIN_BLOG_FORM_FIELDS.TITLE)({
+        target: { value: 'Updated Title' },
+      });
+    });
+
+    await act(async () => {
+      await result.current.onSubmit({ preventDefault: jest.fn() });
+    });
+
+    expect(updateAdminBlog).toHaveBeenCalledWith(apiPost.id, {
+      title: 'Updated Title',
+      shortDescription: apiPost.body,
+      longDescription: apiPost.longDescription,
+      bannerFile: null,
+      removeBanner: false,
+    });
+    expect(toast.success).toHaveBeenCalledWith(ADMIN_BLOG_FORM_COPY.toasts.updated);
+  });
+
+  it('sends removeBanner when an existing banner is cleared', async () => {
+    fetchAdminBlogById.mockResolvedValue({ post: apiPost, error: null });
+    updateAdminBlog.mockResolvedValue({
+      post: { ...apiPost, bannerUrl: null },
+      error: null,
+    });
+
+    const { result } = renderFormHook(`/admin/blog/${apiPost.id}/edit`);
+
+    await waitFor(() => expect(result.current.isLoadingPost).toBe(false));
+
+    act(() => {
+      result.current.onBannerRemove();
+    });
+
+    await act(async () => {
+      await result.current.onSubmit({ preventDefault: jest.fn() });
+    });
+
+    expect(updateAdminBlog).toHaveBeenCalledWith(apiPost.id, {
+      title: apiPost.title,
+      shortDescription: apiPost.body,
+      longDescription: apiPost.longDescription,
+      bannerFile: null,
+      removeBanner: true,
+    });
   });
 
   it('marks missing edit targets as not found', async () => {

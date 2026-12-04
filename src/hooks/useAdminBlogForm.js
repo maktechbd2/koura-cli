@@ -20,13 +20,18 @@ import {
   validateBlogForm,
 } from '../components/admin/blogForm/blogFormUtils';
 import { filterAcceptedImageFiles, toFileArray } from '../components/admin/serviceForm/adminServiceFormUtils';
-import { createAdminBlog, fetchAdminBlogById } from '../services/adminBlogs';
+import {
+  createAdminBlog,
+  fetchAdminBlogById,
+  updateAdminBlog,
+} from '../services/adminBlogs';
 
 const useAdminBlogForm = () => {
   const navigate = useNavigate();
   const { blogId } = useParams();
   const mode = resolveAdminBlogFormMode(blogId);
   const isEditMode = mode === ADMIN_BLOG_FORM_MODE.EDIT;
+  const formOptions = useMemo(() => ({ requireBanner: !isEditMode }), [isEditMode]);
 
   const [post, setPost] = useState(null);
   const [isLoadingPost, setIsLoadingPost] = useState(isEditMode);
@@ -35,6 +40,7 @@ const useAdminBlogForm = () => {
   const [values, setValues] = useState(() => createBlogFormValues());
   const [errors, setErrors] = useState({});
   const valuesRef = useRef(values);
+  const initialBannerUrlRef = useRef(null);
   valuesRef.current = values;
 
   useEffect(() => {
@@ -44,6 +50,7 @@ const useAdminBlogForm = () => {
       setIsNotFound(false);
       setValues(createBlogFormValues());
       setErrors({});
+      initialBannerUrlRef.current = null;
       return undefined;
     }
 
@@ -63,6 +70,7 @@ const useAdminBlogForm = () => {
         setPost(null);
         setIsNotFound(true);
         setIsLoadingPost(false);
+        initialBannerUrlRef.current = null;
         toast.error(
           error?.data?.message ??
             error?.message ??
@@ -72,6 +80,7 @@ const useAdminBlogForm = () => {
       }
 
       setPost(nextPost);
+      initialBannerUrlRef.current = nextPost.bannerUrl || null;
       setValues(createBlogFormValues(nextPost));
       setErrors({});
       setIsLoadingPost(false);
@@ -92,8 +101,8 @@ const useAdminBlogForm = () => {
   );
 
   const isSubmitDisabled = useMemo(
-    () => isLoadingPost || isSubmitting || !isBlogFormReady(values),
-    [isLoadingPost, isSubmitting, values],
+    () => isLoadingPost || isSubmitting || !isBlogFormReady(values, formOptions),
+    [formOptions, isLoadingPost, isSubmitting, values],
   );
 
   const handleFieldChange = useCallback(
@@ -155,29 +164,63 @@ const useAdminBlogForm = () => {
     });
   }, []);
 
+  const handleBannerRemove = useCallback(() => {
+    setValues((current) => {
+      revokeBlogBannerPreview(current[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]);
+      return {
+        ...current,
+        [ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]: null,
+      };
+    });
+  }, []);
+
   const handleSubmit = useCallback(
     async (event) => {
       event.preventDefault();
 
-      const nextErrors = validateBlogForm(values);
+      const nextErrors = validateBlogForm(values, formOptions);
       setErrors(nextErrors);
 
       if (Object.keys(nextErrors).length > 0 || isSubmitting) {
         return;
       }
 
+      const bannerImage = values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE];
+      const bannerFile = bannerImage?.file instanceof File ? bannerImage.file : null;
+
+      setIsSubmitting(true);
+
       if (isEditMode) {
+        const removeBanner = Boolean(initialBannerUrlRef.current && !bannerImage);
+
+        const { post: updatedPost, error } = await updateAdminBlog(blogId, {
+          title: values[ADMIN_BLOG_FORM_FIELDS.TITLE],
+          shortDescription: values[ADMIN_BLOG_FORM_FIELDS.SHORT_DESCRIPTION],
+          longDescription: values[ADMIN_BLOG_FORM_FIELDS.LONG_DESCRIPTION],
+          bannerFile,
+          removeBanner,
+        });
+
+        setIsSubmitting(false);
+
+        if (error || !updatedPost) {
+          toast.error(
+            error?.data?.message ??
+              error?.message ??
+              ADMIN_BLOG_FORM_COPY.toasts.updateFailed,
+          );
+          return;
+        }
+
         toast.success(ADMIN_BLOG_FORM_COPY.toasts.updated);
-        revokeBlogBannerPreview(values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]);
+        revokeBlogBannerPreview(bannerImage);
         setValues({ ...ADMIN_BLOG_FORM_EMPTY_VALUES });
         navigate(ROUTES.ADMIN_BLOG, { replace: true });
         return;
       }
 
-      const bannerImage = values[ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE];
-      const bannerFile = bannerImage?.file;
-
       if (!(bannerFile instanceof File)) {
+        setIsSubmitting(false);
         setErrors((current) => ({
           ...current,
           [ADMIN_BLOG_FORM_FIELDS.BANNER_IMAGE]:
@@ -185,8 +228,6 @@ const useAdminBlogForm = () => {
         }));
         return;
       }
-
-      setIsSubmitting(true);
 
       const { post: createdPost, error } = await createAdminBlog({
         title: values[ADMIN_BLOG_FORM_FIELDS.TITLE],
@@ -211,7 +252,7 @@ const useAdminBlogForm = () => {
       setValues({ ...ADMIN_BLOG_FORM_EMPTY_VALUES });
       navigate(ROUTES.ADMIN_BLOG, { replace: true });
     },
-    [isEditMode, isSubmitting, navigate, values],
+    [blogId, formOptions, isEditMode, isSubmitting, navigate, values],
   );
 
   return {
@@ -227,6 +268,7 @@ const useAdminBlogForm = () => {
     isSubmitDisabled,
     onFieldChange: handleFieldChange,
     onBannerFilesSelected: handleBannerFilesSelected,
+    onBannerRemove: handleBannerRemove,
     onSubmit: handleSubmit,
     post,
   };

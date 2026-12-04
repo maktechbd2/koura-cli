@@ -12,7 +12,7 @@ import {
   removePostById,
   shouldShowBlogPagination,
 } from '../components/admin/blog/blogUtils';
-import { fetchAdminBlogs } from '../services/adminBlogs';
+import { deleteAdminBlog, fetchAdminBlogs } from '../services/adminBlogs';
 
 const useAdminBlog = () => {
   const navigate = useNavigate();
@@ -20,6 +20,7 @@ const useAdminBlog = () => {
   const [totalPosts, setTotalPosts] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pendingDeletePostId, setPendingDeletePostId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -112,19 +113,49 @@ const useAdminBlog = () => {
   }, []);
 
   const handleCloseDeleteModal = useCallback(() => {
-    setPendingDeletePostId(null);
-  }, []);
-
-  const handleConfirmDeletePost = useCallback(() => {
-    if (!pendingDeletePostId) {
+    if (isDeleting) {
       return;
     }
 
-    setPosts((currentPosts) => removePostById(currentPosts, pendingDeletePostId));
-    setTotalPosts((count) => Math.max(0, count - 1));
+    setPendingDeletePostId(null);
+  }, [isDeleting]);
+
+  const handleConfirmDeletePost = useCallback(async () => {
+    if (!pendingDeletePostId || isDeleting) {
+      return;
+    }
+
+    setIsDeleting(true);
+
+    const { success, error } = await deleteAdminBlog(pendingDeletePostId);
+
+    setIsDeleting(false);
+
+    if (!success || error) {
+      toast.error(
+        error?.data?.message ??
+          error?.message ??
+          ADMIN_BLOG_COPY.toasts.deleteFailed,
+      );
+      return;
+    }
+
+    const deletedId = pendingDeletePostId;
+    const remainingOnPage = posts.filter((post) => post.id !== deletedId).length;
+    const nextTotal = Math.max(0, totalPosts - 1);
+
     setPendingDeletePostId(null);
     toast.success(ADMIN_BLOG_COPY.toasts.deleted);
-  }, [pendingDeletePostId]);
+
+    if (remainingOnPage === 0 && currentPage > 1) {
+      setCurrentPage((page) => Math.max(1, page - 1));
+      setTotalPosts(nextTotal);
+      return;
+    }
+
+    setPosts((currentPosts) => removePostById(currentPosts, deletedId));
+    setTotalPosts(nextTotal);
+  }, [currentPage, isDeleting, pendingDeletePostId, posts, totalPosts]);
 
   return {
     copy: ADMIN_BLOG_COPY,
@@ -133,6 +164,7 @@ const useAdminBlog = () => {
     pagination,
     deletePostTitle: pendingDeletePost?.title ?? '',
     isDeleteModalOpen: Boolean(pendingDeletePostId),
+    isDeleting,
     onAddBlog: handleAddBlog,
     onEditPost: handleEditPost,
     onDeletePost: handleDeletePost,
