@@ -35,8 +35,13 @@ export const API_ENDPOINTS = {
   },
 
   SERVICES: {
-    LIST: "/services",
-    BY_ID: (id) => `/services/${id}`,
+    LIST: "/api/services",
+    BY_ID: (id) => `/api/services/${id}`,
+    IMAGE_BY_ID: (imageId) => `/api/services/images/${imageId}`,
+  },
+
+  CATEGORIES: {
+    LIST: "/api/categories",
   },
 
   CHAT: {

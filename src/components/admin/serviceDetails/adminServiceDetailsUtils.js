@@ -26,9 +26,21 @@ export const parseServiceRatingLabel = (ratingLabel) => {
   };
 };
 
-export const buildAdminServiceGalleryImages = (service) => {
+export const buildAdminServiceGalleryImages = (service, galleryImages = []) => {
   if (!service) {
     return { hero: '', thumbnails: [] };
+  }
+
+  const apiImages = (Array.isArray(galleryImages) ? galleryImages : []).filter(Boolean);
+
+  if (apiImages.length > 0) {
+    const hero = service.image || apiImages[0];
+    const thumbnails = Array.from(
+      { length: ADMIN_SERVICE_DETAILS_GALLERY_THUMB_COUNT },
+      (_, index) => apiImages[index % apiImages.length],
+    );
+
+    return { hero, thumbnails };
   }
 
   const useLightingGallery = service.catalogTitle === LIGHTING_CATALOG_TITLE;
@@ -41,6 +53,21 @@ export const buildAdminServiceGalleryImages = (service) => {
           { length: ADMIN_SERVICE_DETAILS_GALLERY_THUMB_COUNT },
           () => service.image,
         ),
+  };
+};
+
+export const buildAdminServiceDetailsViewModel = (details) => {
+  if (!details?.service) {
+    return null;
+  }
+
+  return {
+    ...details,
+    gallery: buildAdminServiceGalleryImages(details.service, details.galleryImages),
+    ratingSummary: details.ratingSummary ?? ADMIN_SERVICE_DETAILS_RATING_SUMMARY,
+    ratingDistribution:
+      details.ratingDistribution ?? ADMIN_SERVICE_DETAILS_RATING_DISTRIBUTION,
+    reviews: details.reviews ?? ADMIN_SERVICE_DETAILS_REVIEWS,
   };
 };
 

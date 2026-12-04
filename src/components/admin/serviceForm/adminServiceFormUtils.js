@@ -193,8 +193,10 @@ export const createAdminServiceFormValues = (details) => {
 
   return reconcileExclusiveCatalogSections({
     ...emptyValues,
-    [ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID]: service.catalogTitle ?? '',
-    [ADMIN_SERVICE_FORM_FIELDS.SUBCATEGORY_ID]: service.category ?? '',
+    [ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID]:
+      service.categoryId || service.catalogTitle || '',
+    [ADMIN_SERVICE_FORM_FIELDS.SUBCATEGORY_ID]:
+      service.subCategoryId || service.category || '',
     [ADMIN_SERVICE_FORM_FIELDS.DURATION]: service.duration ?? '',
     [ADMIN_SERVICE_FORM_FIELDS.STANDARD_PRICE]: formatPriceInputValue(
       standardPackage?.price ?? service.price,

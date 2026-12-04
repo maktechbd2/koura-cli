@@ -104,8 +104,15 @@ export const ADMIN_SERVICE_FORM_COPY = {
     description: 'This service is unavailable for editing.',
     backLabel: 'Back to services',
   },
+  loading: 'Loading service...',
   toasts: {
     created: 'Service uploaded successfully.',
     updated: 'Service updated successfully.',
+    loadFailed: 'Failed to load service.',
+    createFailed: 'Failed to create service.',
+    updateFailed: 'Failed to update service.',
+    categoriesLoadFailed: 'Failed to load categories.',
+    imageDeleted: 'Service image deleted.',
+    imageDeleteFailed: 'Failed to delete service image.',
   },
 };

@@ -678,6 +678,7 @@ const AdminServiceFormFields = memo(
     values,
     errors,
     categoryOptions,
+    subcategoryOptions: subcategoryOptionsProp,
     onFieldChange,
     onAdditionalFeatureChange = () => () => {},
     onSizeChange = () => () => {},
@@ -692,9 +693,11 @@ const AdminServiceFormFields = memo(
     onAddTextLine = () => {},
     onRemoveTextLine = () => {},
   }) => {
-    const subcategoryOptions = getAdminServiceFormSubcategoryOptions(
-      values[ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID],
-    );
+    const subcategoryOptions = Array.isArray(subcategoryOptionsProp)
+      ? subcategoryOptionsProp
+      : getAdminServiceFormSubcategoryOptions(
+          values[ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID],
+        );
     const showCatalogDynamicSections = Boolean(copy.sections?.additionalFeature);
 
     return (

@@ -30,4 +30,8 @@ export const ADMIN_SERVICE_DETAILS_COPY = {
     description: 'This service is unavailable or the link is invalid.',
     backLabel: 'Back to services',
   },
+  loading: 'Loading service details...',
+  toasts: {
+    loadFailed: 'Failed to load service details.',
+  },
 };

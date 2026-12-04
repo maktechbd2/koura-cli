@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { buildServiceDetailsRoute, ROUTES } from '../config';
+import { buildAdminServiceDetailsRoute } from '../config';
 import { ADMIN_SERVICE_FORM_COPY } from '../components/admin/serviceForm/adminServiceFormCopy';
 import {
   ADMIN_SERVICE_FORM_CATEGORY_OPTIONS,
@@ -14,6 +14,7 @@ import {
   createEmptyOptionRow,
   createEmptySizeRow,
   createEmptyTextLineRow,
+  getAdminServiceFormSubcategoryOptions,
 } from '../components/admin/serviceForm/adminServiceFormData';
 import {
   appendAdminServiceFormRow,
@@ -25,7 +26,6 @@ import {
   createResetAdditionalFeatureRows,
   createResetOptionRows,
   createResetSizeRows,
-  getAdminServiceFormDetailsById,
   getAdminServiceFormSeo,
   getAdminServiceFormTitle,
   isAdditionalFeatureSectionInUse,
@@ -38,8 +38,13 @@ import {
   updateAdminServiceFormRowField,
   validateAdminServiceForm,
 } from '../components/admin/serviceForm/adminServiceFormUtils';
-import { mapAdminFormValuesToPostedService } from '../services/postedServiceMapper';
-import { upsertPostedService } from '../services/postedServicesStore';
+import {
+  createAdminService,
+  deleteAdminServiceImage,
+  fetchAdminCategories,
+  fetchAdminServiceById,
+  updateAdminService,
+} from '../services/adminServices';
 
 const useAdminServiceForm = () => {
   const navigate = useNavigate();
@@ -47,19 +52,14 @@ const useAdminServiceForm = () => {
   const mode = resolveAdminServiceFormMode(serviceId);
   const isEditMode = mode === ADMIN_SERVICE_FORM_MODE.EDIT;
 
-  const details = useMemo(
-    () => (isEditMode ? getAdminServiceFormDetailsById(serviceId) : null),
-    [isEditMode, serviceId],
-  );
-
-  const isNotFound = isEditMode && !details;
-
-  const [values, setValues] = useState(() =>
-    isEditMode && details
-      ? createAdminServiceFormValues(details)
-      : createEmptyAdminServiceFormValues(),
-  );
+  const [details, setDetails] = useState(null);
+  const [isLoadingDetails, setIsLoadingDetails] = useState(isEditMode);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isNotFound, setIsNotFound] = useState(false);
+  const [apiCategories, setApiCategories] = useState([]);
+  const [values, setValues] = useState(() => createEmptyAdminServiceFormValues());
   const [errors, setErrors] = useState({});
+  const initialBannerUrlRef = useRef(null);
   const getRowSequenceSeed = useCallback((formValues) => {
     const countRows = (fieldName) =>
       Math.max(1, (formValues?.[fieldName] ?? []).length);
@@ -79,16 +79,116 @@ const useAdminServiceForm = () => {
   valuesRef.current = values;
 
   useEffect(() => {
-    if (!isEditMode || !details) {
+    let isActive = true;
+
+    const loadCategories = async () => {
+      const { categories, error } = await fetchAdminCategories();
+
+      if (!isActive) {
+        return;
+      }
+
+      if (error) {
+        setApiCategories([]);
+        toast.error(
+          error?.data?.message ??
+            error?.message ??
+            ADMIN_SERVICE_FORM_COPY.toasts.categoriesLoadFailed,
+        );
+        return;
+      }
+
+      setApiCategories(categories);
+    };
+
+    loadCategories();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isEditMode) {
+      setDetails(null);
+      setIsLoadingDetails(false);
+      setIsNotFound(false);
+      setValues(createEmptyAdminServiceFormValues());
+      setErrors({});
+      initialBannerUrlRef.current = null;
       return undefined;
     }
 
-    const nextValues = createAdminServiceFormValues(details);
-    setValues(nextValues);
-    rowSequenceRef.current = getRowSequenceSeed(nextValues);
-    setErrors({});
-    return undefined;
-  }, [details, getRowSequenceSeed, isEditMode, serviceId]);
+    let isActive = true;
+
+    const loadDetails = async () => {
+      setIsLoadingDetails(true);
+      setIsNotFound(false);
+
+      const { details: nextDetails, error } = await fetchAdminServiceById(serviceId);
+
+      if (!isActive) {
+        return;
+      }
+
+      if (error || !nextDetails) {
+        setDetails(null);
+        setIsNotFound(true);
+        setIsLoadingDetails(false);
+        initialBannerUrlRef.current = null;
+        toast.error(
+          error?.data?.message ??
+            error?.message ??
+            ADMIN_SERVICE_FORM_COPY.toasts.loadFailed,
+        );
+        return;
+      }
+
+      const nextValues = createAdminServiceFormValues(nextDetails);
+      setDetails(nextDetails);
+      initialBannerUrlRef.current =
+        nextDetails.service?.bannerUrl || nextDetails.service?.image || null;
+      setValues(nextValues);
+      rowSequenceRef.current = getRowSequenceSeed(nextValues);
+      setErrors({});
+      setIsLoadingDetails(false);
+    };
+
+    loadDetails();
+
+    return () => {
+      isActive = false;
+    };
+  }, [getRowSequenceSeed, isEditMode, serviceId]);
+
+  const categoryOptions = useMemo(() => {
+    if (apiCategories.length > 0) {
+      return apiCategories.map((category) => ({
+        id: category.id,
+        label: category.label,
+      }));
+    }
+
+    return ADMIN_SERVICE_FORM_CATEGORY_OPTIONS;
+  }, [apiCategories]);
+
+  const subcategoryOptions = useMemo(() => {
+    const selectedCategoryId = values[ADMIN_SERVICE_FORM_FIELDS.CATEGORY_ID];
+
+    if (apiCategories.length > 0) {
+      const selectedCategory = apiCategories.find(
+        (category) => category.id === selectedCategoryId,
+      );
+
+      return (selectedCategory?.subCategories ?? []).map((subCategory) => ({
+        id: subCategory.id,
+        label: subCategory.label,
+        categoryId: subCategory.categoryId,
+      }));
+    }
+
+    return getAdminServiceFormSubcategoryOptions(selectedCategoryId);
+  }, [apiCategories, values]);
 
   useEffect(
     () => () => {
@@ -480,20 +580,40 @@ const useAdminServiceForm = () => {
     });
   }, []);
 
-  const handleRemoveOtherImage = useCallback((imageId) => {
-    setValues((current) => {
-      const currentImages = current[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES] ?? [];
+  const handleRemoveOtherImage = useCallback(
+    async (imageId) => {
+      const currentImages = valuesRef.current[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES] ?? [];
       const imageToRemove = currentImages.find((image) => image.id === imageId);
-      revokePreviewUrl(imageToRemove);
 
-      return {
+      if (!imageToRemove) {
+        return;
+      }
+
+      if (imageToRemove.isExisting) {
+        const { success, error } = await deleteAdminServiceImage(imageId);
+
+        if (!success || error) {
+          toast.error(
+            error?.data?.message ??
+              error?.message ??
+              ADMIN_SERVICE_FORM_COPY.toasts.imageDeleteFailed,
+          );
+          return;
+        }
+
+        toast.success(ADMIN_SERVICE_FORM_COPY.toasts.imageDeleted);
+      }
+
+      revokePreviewUrl(imageToRemove);
+      setValues((current) => ({
         ...current,
-        [ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]: currentImages.filter(
-          (image) => image.id !== imageId,
-        ),
-      };
-    });
-  }, []);
+        [ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]: (
+          current[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES] ?? []
+        ).filter((image) => image.id !== imageId),
+      }));
+    },
+    [],
+  );
 
   const handleSubmit = useCallback(
     async (event) => {
@@ -508,25 +628,84 @@ const useAdminServiceForm = () => {
         return;
       }
 
-      try {
-        const postedService = mapAdminFormValuesToPostedService(values, {
-          existingId: isEditMode ? serviceId : undefined,
-        });
-        const savedService = await upsertPostedService(postedService);
-
-        toast.success(
-          isEditMode
-            ? ADMIN_SERVICE_FORM_COPY.toasts.updated
-            : ADMIN_SERVICE_FORM_COPY.toasts.created,
-        );
-        navigate(buildServiceDetailsRoute(savedService.id));
-      } catch (error) {
-        toast.error(
-          error?.message || 'Could not save service locally. Try again with fewer images.',
-        );
+      if (isSubmitting) {
+        return;
       }
+
+      const bannerImage = values[ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE];
+      const bannerFile = bannerImage?.file instanceof File ? bannerImage.file : null;
+      const imageFiles = (values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES] ?? [])
+        .map((image) => image?.file)
+        .filter((file) => file instanceof File);
+
+      if (isEditMode) {
+        const removeBanner = Boolean(initialBannerUrlRef.current && !bannerImage);
+
+        setIsSubmitting(true);
+
+        const { details: updatedDetails, error } = await updateAdminService(serviceId, {
+          formValues: values,
+          bannerFile,
+          imageFiles,
+          removeBanner,
+        });
+
+        setIsSubmitting(false);
+
+        if (error || !updatedDetails?.service?.id) {
+          toast.error(
+            error?.data?.message ??
+              error?.message ??
+              ADMIN_SERVICE_FORM_COPY.toasts.updateFailed,
+          );
+          return;
+        }
+
+        toast.success(ADMIN_SERVICE_FORM_COPY.toasts.updated);
+        revokePreviewUrl(bannerImage);
+        revokePreviewUrls(values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]);
+        navigate(buildAdminServiceDetailsRoute(updatedDetails.service.id), {
+          replace: true,
+        });
+        return;
+      }
+
+      if (!(bannerFile instanceof File)) {
+        setErrors((current) => ({
+          ...current,
+          [ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE]:
+            ADMIN_SERVICE_FORM_COPY.errors.bannerRequired,
+        }));
+        return;
+      }
+
+      setIsSubmitting(true);
+
+      const { details: createdDetails, error } = await createAdminService({
+        formValues: values,
+        bannerFile,
+        imageFiles,
+      });
+
+      setIsSubmitting(false);
+
+      if (error || !createdDetails?.service?.id) {
+        toast.error(
+          error?.data?.message ??
+            error?.message ??
+            ADMIN_SERVICE_FORM_COPY.toasts.createFailed,
+        );
+        return;
+      }
+
+      toast.success(ADMIN_SERVICE_FORM_COPY.toasts.created);
+      revokePreviewUrl(bannerImage);
+      revokePreviewUrls(values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]);
+      navigate(buildAdminServiceDetailsRoute(createdDetails.service.id), {
+        replace: true,
+      });
     },
-    [isEditMode, navigate, serviceId, values],
+    [isEditMode, isSubmitting, navigate, serviceId, values],
   );
 
   return {
@@ -536,8 +715,12 @@ const useAdminServiceForm = () => {
     mode,
     values,
     errors,
-    categoryOptions: ADMIN_SERVICE_FORM_CATEGORY_OPTIONS,
+    categoryOptions,
+    subcategoryOptions,
     isNotFound,
+    isLoadingDetails,
+    isSubmitting,
+    details,
     onFieldChange: handleFieldChange,
     onAdditionalFeatureChange: handleAdditionalFeatureChange,
     onSizeChange: handleSizeChange,

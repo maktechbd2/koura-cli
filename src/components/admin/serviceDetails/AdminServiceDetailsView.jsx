@@ -27,7 +27,15 @@ const AdminServiceDetailsNotFound = ({ copy }) => (
   </div>
 );
 
-const AdminServiceDetailsView = ({ copy, details }) => {
+const AdminServiceDetailsView = ({ copy, details, isLoading = false }) => {
+  if (isLoading) {
+    return (
+      <div className={ADMIN_SERVICE_DETAILS_PAGE_CLASS}>
+        <p className="text-sm text-[#62748e]">{copy.loading}</p>
+      </div>
+    );
+  }
+
   if (!details) {
     return <AdminServiceDetailsNotFound copy={copy} />;
   }

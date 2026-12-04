@@ -18,5 +18,7 @@ export const SERVICES_COPY = {
   emptyResults: 'No services found for these filters.',
   toasts: {
     deleteService: 'Service deleted.',
+    deleteFailed: 'Failed to delete service.',
+    loadFailed: 'Failed to load services.',
   },
 };

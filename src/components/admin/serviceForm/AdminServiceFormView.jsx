@@ -38,7 +38,9 @@ const AdminServiceFormView = ({
   values,
   errors,
   categoryOptions,
+  subcategoryOptions,
   isNotFound,
+  isLoadingDetails = false,
   onFieldChange,
   onAdditionalFeatureChange,
   onSizeChange,
@@ -62,6 +64,14 @@ const AdminServiceFormView = ({
     return <AdminServiceFormNotFound copy={copy} listRoute={listRoute} />;
   }
 
+  if (isLoadingDetails) {
+    return (
+      <div className={ADMIN_SERVICE_FORM_PAGE_CLASS}>
+        <p className={ADMIN_SERVICE_FORM_SUBTITLE_CLASS}>{copy.loading}</p>
+      </div>
+    );
+  }
+
   const bannerPreview = values[ADMIN_SERVICE_FORM_FIELDS.BANNER_IMAGE];
   const otherPreviews = values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES] ?? [];
 
@@ -83,6 +93,7 @@ const AdminServiceFormView = ({
           values={values}
           errors={errors}
           categoryOptions={categoryOptions}
+          subcategoryOptions={subcategoryOptions}
           onFieldChange={onFieldChange}
           onAdditionalFeatureChange={onAdditionalFeatureChange}
           onSizeChange={onSizeChange}
