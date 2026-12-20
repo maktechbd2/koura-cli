@@ -29,7 +29,7 @@ export const LANDING_CONTENT = {
     mobileNavigation: 'Mobile service categories',
   },
   categories: {
-    sectionLabel: 'Featured service categories',
+    sectionLabel: 'Featured Services Categories',
     rating: '4.9 (184K+)',
     price: 'From $158',
     previousLabel: 'Show previous categories',
