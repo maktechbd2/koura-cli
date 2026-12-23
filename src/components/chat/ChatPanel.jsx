@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from 'react';
-import { Send, ArrowLeft } from 'lucide-react';
+import { Send, ArrowLeft, Trash2 } from 'lucide-react';
 import { useChatPanel } from '../../hooks/useChatPanel';
+import ChatDeleteModal from './ChatDeleteModal';
 import {
   getInitials,
   formatSidebarTime,
@@ -9,7 +10,7 @@ import {
 } from './chatUtils';
 
 const CONVERSATION_DAY_CLASS =
-  'flex flex-wrap items-center justify-center gap-2 py-2 text-xs font-medium tracking-[0.5px] text-gray-400 sm:gap-3 sm:text-base';
+  'flex flex-wrap items-center justify-center gap-1.5 py-1 text-[11px] font-medium tracking-[0.3px] text-gray-400';
 
 const Avatar = memo(({ src, name, size = 'md', online }) => {
   const sizeClass = size === 'sm' ? 'size-9' : 'size-12';
@@ -84,12 +85,16 @@ const ReceivedGroup = memo(({ messages }) => (
     {messages.map((msg) => (
       <div
         key={msg.id}
-        className={`bg-bubble-received px-4 sm:px-5 py-3 sm:py-4 ${getBubbleCorners('received', msg.position)} max-w-[75vw] sm:max-w-[70%] lg:max-w-[65%]`}
+        className={`bg-bubble-received px-3.5 py-2 ${getBubbleCorners('received', msg.position)} max-w-[75vw] sm:max-w-[70%] lg:max-w-[65%]`}
       >
-        <p className="text-slate-800 text-sm sm:text-[18px] leading-6 sm:leading-7 tracking-[0.5px] font-poppins wrap-break-word">
-          {msg.text}
-        </p>
-        {msg.time && <span className="text-[10px] text-gray-400 mt-1 block">{msg.time}</span>}
+        <div className="flex items-end gap-2">
+          <p className="min-w-0 text-slate-800 text-sm leading-5 tracking-[0.2px] font-poppins wrap-break-word">
+            {msg.text}
+          </p>
+          {msg.time && (
+            <span className="shrink-0 pb-0.5 text-[10px] leading-none text-gray-400">{msg.time}</span>
+          )}
+        </div>
       </div>
     ))}
   </div>
@@ -101,14 +106,16 @@ const SentGroup = memo(({ messages }) => (
     {messages.map((msg) => (
       <div
         key={msg.id}
-        className={`bg-bubble-sent px-4 sm:px-5 py-3 sm:py-4 ${getBubbleCorners('sent', msg.position)} max-w-[75vw] sm:max-w-[70%] lg:max-w-[65%]`}
+        className={`bg-bubble-sent px-3.5 py-2 ${getBubbleCorners('sent', msg.position)} max-w-[75vw] sm:max-w-[70%] lg:max-w-[65%]`}
       >
-        <p className="text-slate-800 text-sm sm:text-[18px] leading-6 sm:leading-7 tracking-[0.5px] font-poppins wrap-break-word">
-          {msg.text}
-        </p>
-        {msg.time && (
-          <span className="text-[10px] text-gray-400 mt-1 block text-right">{msg.time}</span>
-        )}
+        <div className="flex items-end gap-2">
+          <p className="min-w-0 text-slate-800 text-sm leading-5 tracking-[0.2px] font-poppins wrap-break-word">
+            {msg.text}
+          </p>
+          {msg.time && (
+            <span className="shrink-0 pb-0.5 text-[10px] leading-none text-gray-400">{msg.time}</span>
+          )}
+        </div>
       </div>
     ))}
   </div>
@@ -119,7 +126,7 @@ const ConversationDayStamp = memo(({ dateLabel, timeLabel }) => (
   <div className="flex w-full justify-center" role="separator" aria-label={`${dateLabel}, ${timeLabel}`}>
     <div className={CONVERSATION_DAY_CLASS}>
       <span className="whitespace-nowrap">{dateLabel}</span>
-      <span className="size-1.5 shrink-0 rounded-full bg-gray-400" aria-hidden="true" />
+      <span className="size-1 shrink-0 rounded-full bg-gray-400" aria-hidden="true" />
       <span className="whitespace-nowrap">{timeLabel}</span>
     </div>
   </div>
@@ -145,6 +152,11 @@ const ChatPanel = memo(({ className = '', style, mode = 'user' }) => {
     handleSend,
     handleKeyDown,
     handleBackToSidebar,
+    isDeleteModalOpen,
+    isDeleting,
+    handleRequestDelete,
+    handleCloseDeleteModal,
+    handleConfirmDelete,
   } = useChatPanel(mode);
 
   return (
@@ -213,7 +225,7 @@ const ChatPanel = memo(({ className = '', style, mode = 'user' }) => {
                 size="sm"
                 online={isAdmin ? undefined : activeRoom.online}
               />
-              <div className="flex flex-col">
+              <div className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium text-lg sm:text-xl text-gray-900 tracking-[0.44px] leading-none">
                   {activeRoom.otherUser.name}
                 </span>
@@ -229,6 +241,17 @@ const ChatPanel = memo(({ className = '', style, mode = 'user' }) => {
                   )
                 )}
               </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleRequestDelete}
+                  disabled={isDeleting}
+                  aria-label="Delete conversation"
+                  className="ml-auto flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-white hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Trash2 size={18} aria-hidden="true" />
+                </button>
+              )}
             </>
           ) : (
             <span className="text-gray-400 text-sm">Select a conversation</span>
@@ -236,7 +259,7 @@ const ChatPanel = memo(({ className = '', style, mode = 'user' }) => {
         </div>
 
         <div
-          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-y-contain px-4 py-4 scrollbar-light sm:px-6"
+          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-4 py-3 scrollbar-light sm:px-6"
           aria-live="polite"
           aria-label="Messages"
           data-lenis-prevent
@@ -300,6 +323,14 @@ const ChatPanel = memo(({ className = '', style, mode = 'user' }) => {
           </div>
         </div>
       </section>
+      {isAdmin && isDeleteModalOpen ? (
+        <ChatDeleteModal
+          userName={activeRoom?.otherUser?.name}
+          isDeleting={isDeleting}
+          onClose={handleCloseDeleteModal}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
     </div>
   );
 });

@@ -30,38 +30,27 @@ export const formatSidebarTime = (iso) => {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
 
-export const normalizeRoom = (room, currentUserId) => {
-  const other = room.participants?.find(
-    (p) => String(p.userId) !== String(currentUserId),
-  );
-  const lastMsg = Array.isArray(room.messages) ? room.messages[0] : null;
-  const hasUnread =
-    lastMsg != null &&
-    !lastMsg.isRead &&
-    String(lastMsg.sender?.id) !== String(currentUserId);
-
-  return {
-    id: room.id,
-    otherUser: {
-      id: other?.user?.id ?? null,
-      name: other?.user?.name ?? 'Unknown',
-      avatar: other?.user?.profileImage ?? null,
-    },
-    lastMessage: lastMsg?.content ?? '',
-    lastMessageTime: lastMsg?.createdAt ?? room.updatedAt ?? null,
-    hasUnread,
-    online: false,
-  };
-};
+export const normalizeRoom = (room) => ({
+  id: room.id,
+  otherUser: {
+    id: room.otherUser?.id ?? room.user?.id ?? null,
+    name: room.otherUser?.name ?? room.user?.fullName ?? 'Unknown',
+    avatar: room.otherUser?.avatar ?? room.user?.avatarUrl ?? null,
+  },
+  lastMessage: room.lastMessage ?? '',
+  lastMessageTime: room.lastMessageTime ?? room.lastMessageAt ?? null,
+  hasUnread: Boolean(room.hasUnread),
+  online: Boolean(room.online),
+});
 
 export const normalizeMessage = (msg, currentUserId) => ({
   id: msg.id,
   type: String(msg.sender?.id) === String(currentUserId) ? 'sent' : 'received',
-  text: msg.content,
+  text: msg.text ?? msg.content ?? msg.body ?? '',
   time: formatMsgTime(msg.createdAt),
   createdAt: msg.createdAt ?? null,
   senderId: msg.sender?.id,
-  isRead: msg.isRead,
+  isRead: Boolean(msg.isRead ?? msg.readAt),
 });
 
 export const CONVERSATION_DAY_TYPE = 'day';
@@ -107,23 +96,23 @@ export const computePositions = (messages) =>
 
 export const getBubbleCorners = (type, position) => {
   if (type === 'received') {
-    if (position === 'single') return 'rounded-[32px]';
+    if (position === 'single') return 'rounded-2xl';
     if (position === 'first') {
-      return 'rounded-tl-[32px] rounded-tr-[32px] rounded-br-[32px] rounded-bl-[4px]';
+      return 'rounded-tl-2xl rounded-tr-2xl rounded-br-2xl rounded-bl-md';
     }
     if (position === 'middle') {
-      return 'rounded-tl-[4px] rounded-tr-[32px] rounded-br-[32px] rounded-bl-[4px]';
+      return 'rounded-tl-md rounded-tr-2xl rounded-br-2xl rounded-bl-md';
     }
-    return 'rounded-tl-[4px] rounded-tr-[32px] rounded-br-[32px] rounded-bl-[32px]';
+    return 'rounded-tl-md rounded-tr-2xl rounded-br-2xl rounded-bl-2xl';
   }
-  if (position === 'single') return 'rounded-[32px]';
+  if (position === 'single') return 'rounded-2xl';
   if (position === 'first') {
-    return 'rounded-tl-[32px] rounded-tr-[32px] rounded-br-[4px] rounded-bl-[32px]';
+    return 'rounded-tl-2xl rounded-tr-2xl rounded-br-md rounded-bl-2xl';
   }
   if (position === 'middle') {
-    return 'rounded-tl-[32px] rounded-tr-[4px] rounded-br-[4px] rounded-bl-[32px]';
+    return 'rounded-tl-2xl rounded-tr-md rounded-br-md rounded-bl-2xl';
   }
-  return 'rounded-tl-[32px] rounded-tr-[4px] rounded-br-[32px] rounded-bl-[32px]';
+  return 'rounded-tl-2xl rounded-tr-md rounded-br-2xl rounded-bl-2xl';
 };
 
 /** Groups consecutive bubbles; inserts a centered day stamp when the calendar day changes. */

@@ -5,6 +5,7 @@ import {
   Route,
   Navigate,
   Link,
+  Outlet,
   useLocation,
 } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -12,6 +13,14 @@ import Layout from '../components/Layout';
 import AdminLayout from '../components/layout/admin/Layout';
 import { ROUTES } from '../config';
 import { selectIsAuthenticated, selectIsAdmin } from '../store/slices/authSlice';
+import AppToaster from '../components/toast/AppToaster';
+
+const RootLayout = () => (
+  <>
+    <Outlet />
+    <AppToaster />
+  </>
+);
 
 // Derive a relative segment from an absolute admin route path
 const seg = (route) => route.replace(`${ROUTES.ADMIN}/`, '');
@@ -114,7 +123,7 @@ const AuthenticatedRoute = ({ children }) => {
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <>
+    <Route element={<RootLayout />}>
       <Route
         path={ROUTES.HOME}
         element={
@@ -393,7 +402,7 @@ const router = createBrowserRouter(
       </Route>
 
       <Route path="*" element={<NotFound />} />
-    </>,
+    </Route>,
   ),
 );
 

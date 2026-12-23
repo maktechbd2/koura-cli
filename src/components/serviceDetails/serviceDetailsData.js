@@ -148,18 +148,6 @@ export const SERVICE_CHAT_PRO = {
   avatarAlt: 'Service professional Ope',
 };
 
-export const SERVICE_CHAT_SEED_MESSAGES = [
-  { id: 'seed-1', type: 'received', text: 'Yo mandem', position: 'first' },
-  { id: 'seed-2', type: 'received', text: 'Cho dey house?', position: 'last' },
-  { id: 'seed-3', type: 'sent', text: 'Kwasia 😂😂', position: 'first' },
-  {
-    id: 'seed-4',
-    type: 'sent',
-    text: 'You dey hung dier you kai say house dey',
-    position: 'last',
-  },
-];
-
 export const SERVICE_CHAT_OFFER_LINE_ITEMS = [
   { id: 'panel', item: '200A Main Breaker Panel', quantity: '1 unit', cost: 85 },
   { id: 'breakers', item: 'Circuit Breakers 15A', quantity: '6 pcs', cost: 30 },

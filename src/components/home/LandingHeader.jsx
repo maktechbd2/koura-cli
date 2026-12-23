@@ -96,6 +96,7 @@ const LandingHeader = memo(({ searchValue, onSearchChange, onSearchSubmit }) => 
       {chat.isOpen ? (
         <LandingChatWidget
           messages={chat.messages}
+          isLoading={chat.isLoading}
           inputValue={chat.inputValue}
           inputRef={chat.inputRef}
           onClose={chat.closeChat}

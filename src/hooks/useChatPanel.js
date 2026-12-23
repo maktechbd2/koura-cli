@@ -2,26 +2,32 @@ import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useSocket } from './useSocket';
 import { socket } from '../services/socket';
-import { httpMethods } from '../services/httpMethods';
-import API_ENDPOINTS from '../services/httpEndpoint';
+import {
+  NEW_CONVERSATION_ID,
+  deleteChatConversation,
+  fetchChatInbox,
+  fetchChatThread,
+  getChatMessageText,
+  mapAdminConversation,
+  mapChatMessage,
+  mapUserConversation,
+  sendChatMessage,
+} from '../services/chat';
 import {
   MESSAGE_POLL_MS,
+  ROOM_POLL_MS,
   TYPING_STOP_MS,
   formatMsgTime,
-  normalizeRoom,
-  normalizeMessage,
   groupMessages,
 } from '../components/chat/chatUtils';
-import {
-  ADMIN_CHAT_MOCK_ROOMS,
-  getAdminChatMockMessages,
-} from '../components/chat/adminChatMockData';
-import { showWarningToast } from '../utils/notify';
+import { showSuccessToast, showWarningToast } from '../utils/notify';
+
+const isPersistedConversation = (conversationId) =>
+  Boolean(conversationId) && conversationId !== NEW_CONVERSATION_ID;
 
 /**
  * Orchestrates chat rooms, messages, polling, and socket events.
  * Keeps ChatPanel focused on presentation.
- * Admin Support / Messages uses Figma mock data (no API) until live rooms ship.
  */
 export function useChatPanel(mode = 'user') {
   const currentUser = useSelector((state) => state.auth.user);
@@ -36,6 +42,8 @@ export function useChatPanel(mode = 'user') {
   const [isOtherTyping, setIsOtherTyping] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [showSidebar, setShowSidebar] = useState(true);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -44,63 +52,94 @@ export function useChatPanel(mode = 'user') {
   const justLoadedRef = useRef(false);
   const activeRoomRequestRef = useRef(0);
   const roomsRequestRef = useRef(0);
+  const activeRoomIdRef = useRef(activeRoomId);
+  const roomsRef = useRef(rooms);
 
-  const toRoom = useCallback(
-    (room) => normalizeRoom(room, currentUserId),
-    [currentUserId],
-  );
+  activeRoomIdRef.current = activeRoomId;
+  roomsRef.current = rooms;
 
   const toMessage = useCallback(
-    (msg) => normalizeMessage(msg, currentUserId),
+    (msg) => mapChatMessage(msg, currentUserId),
     [currentUserId],
   );
 
-  useEffect(() => {
-    if (isAdmin) {
-      setRooms(ADMIN_CHAT_MOCK_ROOMS);
-      setActiveRoomId(ADMIN_CHAT_MOCK_ROOMS[0]?.id ?? null);
-      setLoadingRooms(false);
-      return undefined;
+  const loadAdminRooms = useCallback(async ({ silent = false } = {}) => {
+    const requestId = ++roomsRequestRef.current;
+    if (!silent) setLoadingRooms(true);
+
+    const { data, error } = await fetchChatInbox();
+    if (requestId !== roomsRequestRef.current) return [];
+
+    if (error) {
+      if (!silent) showWarningToast(error);
+      if (!silent) setLoadingRooms(false);
+      return [];
     }
 
+    const nextRooms = (data?.conversations ?? []).map(mapAdminConversation);
+    adminRoomIdsRef.current = new Set(nextRooms.map((room) => String(room.id)));
+    setRooms(nextRooms);
+    setActiveRoomId((current) => {
+      if (current && nextRooms.some((room) => String(room.id) === String(current))) {
+        return current;
+      }
+      return nextRooms[0]?.id ?? null;
+    });
+    if (!silent) setLoadingRooms(false);
+    return nextRooms;
+  }, []);
+
+  const loadUserRoom = useCallback(async ({ silent = false } = {}) => {
+    const requestId = ++roomsRequestRef.current;
+    if (!silent) setLoadingRooms(true);
+
+    const { data, error } = await fetchChatInbox();
+    if (requestId !== roomsRequestRef.current) return null;
+
+    if (error) {
+      if (!silent) showWarningToast(error);
+      const fallback = mapUserConversation(null, []);
+      setRooms([fallback]);
+      setActiveRoomId(fallback.id);
+      if (!silent) setLoadingRooms(false);
+      return fallback;
+    }
+
+    const room = mapUserConversation(data?.conversation, data?.messages ?? []);
+    setRooms([room]);
+    setActiveRoomId(room.id);
+    if (!silent) setLoadingRooms(false);
+    return room;
+  }, []);
+
+  useEffect(() => {
     if (!currentUser) return undefined;
 
-    const requestId = ++roomsRequestRef.current;
-    let cancelled = false;
+    if (isAdmin) {
+      loadAdminRooms();
+    } else {
+      loadUserRoom();
+    }
 
-    const load = async () => {
-      setLoadingRooms(true);
+    return undefined;
+  }, [currentUser, isAdmin, loadAdminRooms, loadUserRoom]);
 
-      const { data, error } = await httpMethods.post(API_ENDPOINTS.CHAT.ROOM, {});
-      if (cancelled || requestId !== roomsRequestRef.current) return;
+  useEffect(() => {
+    if (!isAdmin) return undefined;
 
-      if (error) {
-        showWarningToast(error?.data?.message || error?.message || 'Failed to open chat.');
-      } else {
-        const room = data?.data;
-        if (room) {
-          setRooms([toRoom(room)]);
-          setActiveRoomId(room.id);
-        }
-      }
+    const poll = setInterval(() => {
+      loadAdminRooms({ silent: true });
+    }, ROOM_POLL_MS);
 
-      if (!cancelled && requestId === roomsRequestRef.current) {
-        setLoadingRooms(false);
-      }
-    };
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [currentUser, isAdmin, toRoom]);
+    return () => clearInterval(poll);
+  }, [isAdmin, loadAdminRooms]);
 
   useEffect(() => {
     if (!isAdmin || adminRoomIdsRef.current.size === 0) return;
     adminRoomIdsRef.current.forEach((id) => {
       socket.emit('conversation:join', id);
     });
-  }, [isAdmin, activeRoomId]);
+  }, [isAdmin, rooms]);
 
   useEffect(() => {
     if (!isAdmin) return undefined;
@@ -121,11 +160,15 @@ export function useChatPanel(mode = 'user') {
   }, [isAdmin]);
 
   useEffect(() => {
-    if (!activeRoomId) return undefined;
+    if (!activeRoomId) {
+      setMessages([]);
+      setLoadingMsgs(false);
+      return undefined;
+    }
 
-    if (isAdmin) {
+    if (!isPersistedConversation(activeRoomId)) {
       justLoadedRef.current = true;
-      setMessages(getAdminChatMockMessages(activeRoomId));
+      setMessages([]);
       setLoadingMsgs(false);
       setIsOtherTyping(false);
       return undefined;
@@ -139,33 +182,29 @@ export function useChatPanel(mode = 'user') {
       setMessages([]);
       setIsOtherTyping(false);
 
-      const { data, error } = await httpMethods.get(
-        API_ENDPOINTS.CHAT.MESSAGES(activeRoomId),
-      );
+      const { data, error } = await fetchChatThread(activeRoomId);
       if (cancelled || requestId !== activeRoomRequestRef.current) return;
 
       if (error) {
-        showWarningToast(
-          error?.data?.message || error?.message || 'Failed to load messages.',
-        );
+        showWarningToast(error);
       } else {
-        const list = data?.data ?? [];
+        const list = data?.messages ?? [];
         justLoadedRef.current = true;
         setMessages(list.map(toMessage));
 
         const lastMsg = list.length > 0 ? list[list.length - 1] : null;
         setRooms((prev) =>
-          prev.map((r) =>
-            String(r.id) === String(activeRoomId)
+          prev.map((room) =>
+            String(room.id) === String(activeRoomId)
               ? {
-                  ...r,
+                  ...room,
                   hasUnread: false,
                   ...(lastMsg && {
-                    lastMessage: lastMsg.content,
+                    lastMessage: getChatMessageText(lastMsg),
                     lastMessageTime: lastMsg.createdAt,
                   }),
                 }
-              : r,
+              : room,
           ),
         );
       }
@@ -173,14 +212,13 @@ export function useChatPanel(mode = 'user') {
       if (!cancelled && requestId === activeRoomRequestRef.current) {
         setLoadingMsgs(false);
       }
-      httpMethods.put(API_ENDPOINTS.CHAT.MARK_READ(activeRoomId), {});
     };
 
     load();
     return () => {
       cancelled = true;
     };
-  }, [activeRoomId, isAdmin, toMessage]);
+  }, [activeRoomId, toMessage]);
 
   useEffect(() => {
     if (!messagesEndRef.current || messages.length === 0) return;
@@ -192,20 +230,18 @@ export function useChatPanel(mode = 'user') {
   useEffect(() => () => clearTimeout(typingTimeoutRef.current), []);
 
   useEffect(() => {
-    if (!activeRoomId || isAdmin) return undefined;
+    if (!isPersistedConversation(activeRoomId)) return undefined;
     let inFlight = false;
     const poll = setInterval(async () => {
       if (inFlight) return;
       inFlight = true;
       try {
-        const { data } = await httpMethods.get(
-          API_ENDPOINTS.CHAT.MESSAGES(activeRoomId),
-        );
+        const { data } = await fetchChatThread(activeRoomId);
         if (!data) return;
-        const incoming = (data?.data ?? []).map(toMessage);
+        const incoming = (data.messages ?? []).map(toMessage);
         setMessages((prev) => {
-          if (prev.some((m) => String(m.id).startsWith('temp-'))) return prev;
-          if (incoming.length <= prev.length) return prev;
+          if (prev.some((message) => String(message.id).startsWith('temp-'))) return prev;
+          if (incoming.length === prev.length) return prev;
           return incoming;
         });
       } finally {
@@ -213,7 +249,7 @@ export function useChatPanel(mode = 'user') {
       }
     }, MESSAGE_POLL_MS);
     return () => clearInterval(poll);
-  }, [activeRoomId, isAdmin, toMessage]);
+  }, [activeRoomId, toMessage]);
 
   const handleSocketMessage = useCallback(
     (payload) => {
@@ -233,70 +269,97 @@ export function useChatPanel(mode = 'user') {
 
       const normalized = toMessage(message);
       const sConv = String(conversationId);
-      const sActive = String(activeRoomId);
+      const sActive = String(activeRoomIdRef.current);
 
       if (sConv === sActive) {
-        setMessages((prev) => [...prev, normalized]);
-        httpMethods.put(API_ENDPOINTS.CHAT.MARK_READ(conversationId), {});
+        setMessages((prev) => {
+          if (prev.some((item) => String(item.id) === String(normalized.id))) return prev;
+          return [...prev, normalized];
+        });
+        fetchChatThread(conversationId);
       }
 
-      setRooms((prev) =>
-        prev.map((r) =>
-          String(r.id) === sConv
+      setRooms((prev) => {
+        const exists = prev.some((room) => String(room.id) === sConv);
+        if (!exists && isAdmin) {
+          loadAdminRooms({ silent: true });
+          return prev;
+        }
+
+        return prev.map((room) =>
+          String(room.id) === sConv
             ? {
-                ...r,
-                lastMessage: message.content,
+                ...room,
+                lastMessage: getChatMessageText(message),
                 lastMessageTime: message.createdAt,
                 hasUnread: sConv !== sActive,
               }
-            : r,
-        ),
-      );
+            : room,
+        );
+      });
     },
-    [activeRoomId, currentUserId, toMessage],
+    [currentUserId, isAdmin, loadAdminRooms, toMessage],
   );
 
-  const handleTypingStart = useCallback(
-    ({ conversationId }) => {
-      if (String(conversationId) === String(activeRoomId)) setIsOtherTyping(true);
-    },
-    [activeRoomId],
-  );
+  const handleTypingStart = useCallback(({ conversationId }) => {
+    if (String(conversationId) === String(activeRoomIdRef.current)) setIsOtherTyping(true);
+  }, []);
 
-  const handleTypingStop = useCallback(
-    ({ conversationId }) => {
-      if (String(conversationId) === String(activeRoomId)) setIsOtherTyping(false);
-    },
-    [activeRoomId],
-  );
+  const handleTypingStop = useCallback(({ conversationId }) => {
+    if (String(conversationId) === String(activeRoomIdRef.current)) setIsOtherTyping(false);
+  }, []);
 
   const handleUserOnline = useCallback(({ userId }) => {
     setRooms((prev) =>
-      prev.map((r) =>
-        String(r.otherUser.id) === String(userId) ? { ...r, online: true } : r,
+      prev.map((room) =>
+        String(room.otherUser.id) === String(userId) ? { ...room, online: true } : room,
       ),
     );
   }, []);
 
   const handleUserOffline = useCallback(({ userId }) => {
     setRooms((prev) =>
-      prev.map((r) =>
-        String(r.otherUser.id) === String(userId) ? { ...r, online: false } : r,
+      prev.map((room) =>
+        String(room.otherUser.id) === String(userId) ? { ...room, online: false } : room,
       ),
     );
   }, []);
 
+  const applyDeletedConversation = useCallback((conversationId) => {
+    const deletedId = String(conversationId);
+    const nextRooms = roomsRef.current.filter((room) => String(room.id) !== deletedId);
+    setRooms(nextRooms);
+    setActiveRoomId((current) =>
+      String(current) === deletedId ? (nextRooms[0]?.id ?? null) : current,
+    );
+    if (String(activeRoomIdRef.current) === deletedId) {
+      setMessages([]);
+      setIsOtherTyping(false);
+      setInputValue('');
+    }
+    setIsDeleteModalOpen(false);
+  }, []);
+
+  const handleConversationDeleted = useCallback(
+    ({ conversationId }) => {
+      if (!conversationId) return;
+      applyDeletedConversation(conversationId);
+    },
+    [applyDeletedConversation],
+  );
+
   const { sendTyping } = useSocket({
-    conversationId: activeRoomId,
+    conversationId: isPersistedConversation(activeRoomId) ? activeRoomId : null,
     onMessage: handleSocketMessage,
     onTypingStart: handleTypingStart,
     onTypingStop: handleTypingStop,
     onUserOnline: handleUserOnline,
     onUserOffline: handleUserOffline,
+    onConversationDeleted: handleConversationDeleted,
   });
 
   const messageGroups = useMemo(() => groupMessages(messages), [messages]);
-  const activeRoom = rooms.find((r) => r.id === activeRoomId);
+  const activeRoom = rooms.find((room) => room.id === activeRoomId);
 
   const handleSelectRoom = useCallback((id) => {
     setActiveRoomId(id);
@@ -305,8 +368,8 @@ export function useChatPanel(mode = 'user') {
   }, []);
 
   const handleInputChange = useCallback(
-    (e) => {
-      setInputValue(e.target.value);
+    (event) => {
+      setInputValue(event.target.value);
       sendTyping(true);
       clearTimeout(typingTimeoutRef.current);
       typingTimeoutRef.current = setTimeout(() => sendTyping(false), TYPING_STOP_MS);
@@ -336,54 +399,67 @@ export function useChatPanel(mode = 'user') {
     clearTimeout(typingTimeoutRef.current);
 
     setRooms((prev) =>
-      prev.map((r) =>
-        r.id === activeRoomId
+      prev.map((room) =>
+        room.id === activeRoomId
           ? {
-              ...r,
+              ...room,
               lastMessage: text,
               lastMessageTime: createdAt,
             }
-          : r,
+          : room,
       ),
     );
 
-    if (isAdmin) {
-      return;
-    }
-
-    const { data, error } = await httpMethods.post(
-      API_ENDPOINTS.CHAT.SEND_MESSAGE(activeRoomId),
-      { content: text },
-    );
+    const { data, error } = await sendChatMessage({
+      body: text,
+      conversationId: isAdmin || isPersistedConversation(activeRoomId) ? activeRoomId : undefined,
+    });
 
     if (error) {
-      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setMessages((prev) => prev.filter((message) => message.id !== tempId));
       setInputValue(text);
-      showWarningToast(error?.data?.message || error?.message || 'Failed to send message.');
+      showWarningToast(error);
       return;
     }
 
-    const real = toMessage(data?.data ?? {});
+    const real = toMessage(data?.chatMessage ?? {});
     const confirmed = real.time ? real : { ...real, time: optimistic.time };
-    setMessages((prev) => prev.map((m) => (m.id === tempId ? confirmed : m)));
+    setMessages((prev) => prev.map((message) => (message.id === tempId ? confirmed : message)));
 
-    setRooms((prev) =>
-      prev.map((r) =>
-        r.id === activeRoomId
-          ? {
-              ...r,
-              lastMessage: text,
-              lastMessageTime: data?.data?.createdAt ?? new Date().toISOString(),
-            }
-          : r,
-      ),
-    );
+    const nextConversationId = data?.conversationId;
+    if (nextConversationId && String(nextConversationId) !== String(activeRoomId)) {
+      setActiveRoomId(nextConversationId);
+      setRooms((prev) =>
+        prev.map((room) =>
+          room.id === activeRoomId
+            ? {
+                ...room,
+                id: nextConversationId,
+                lastMessage: text,
+                lastMessageTime: data?.chatMessage?.createdAt ?? createdAt,
+              }
+            : room,
+        ),
+      );
+    } else {
+      setRooms((prev) =>
+        prev.map((room) =>
+          String(room.id) === String(activeRoomId)
+            ? {
+                ...room,
+                lastMessage: text,
+                lastMessageTime: data?.chatMessage?.createdAt ?? createdAt,
+              }
+            : room,
+        ),
+      );
+    }
   }, [inputValue, activeRoomId, currentUserId, isAdmin, sendTyping, toMessage]);
 
   const handleKeyDown = useCallback(
-    (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
+    (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
         handleSend();
       }
     },
@@ -391,6 +467,33 @@ export function useChatPanel(mode = 'user') {
   );
 
   const handleBackToSidebar = useCallback(() => setShowSidebar(true), []);
+
+  const handleRequestDelete = useCallback(() => {
+    if (!isAdmin || !isPersistedConversation(activeRoomId)) return;
+    setIsDeleteModalOpen(true);
+  }, [activeRoomId, isAdmin]);
+
+  const handleCloseDeleteModal = useCallback(() => {
+    if (isDeleting) return;
+    setIsDeleteModalOpen(false);
+  }, [isDeleting]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!isAdmin || !isPersistedConversation(activeRoomId) || isDeleting) return;
+
+    setIsDeleting(true);
+    const conversationId = activeRoomId;
+    const { error } = await deleteChatConversation(conversationId);
+    setIsDeleting(false);
+
+    if (error) {
+      showWarningToast(error);
+      return;
+    }
+
+    applyDeletedConversation(conversationId);
+    showSuccessToast('Conversation deleted');
+  }, [activeRoomId, applyDeletedConversation, isAdmin, isDeleting]);
 
   return {
     isAdmin,
@@ -402,6 +505,8 @@ export function useChatPanel(mode = 'user') {
     isOtherTyping,
     inputValue,
     showSidebar,
+    isDeleteModalOpen,
+    isDeleting,
     messagesEndRef,
     inputRef,
     messageGroups,
@@ -410,5 +515,8 @@ export function useChatPanel(mode = 'user') {
     handleSend,
     handleKeyDown,
     handleBackToSidebar,
+    handleRequestDelete,
+    handleCloseDeleteModal,
+    handleConfirmDelete,
   };
 }

@@ -31,6 +31,9 @@ module.exports = (env, argv) => {
   // Values injected into the HTML template for a dynamic Content Security Policy
   const apiBase = rawEnv.REACT_APP_API_BASE_URL || 'https://koura-api.maktechgroup.tech';
   const wsBase = apiBase.replace(/^https?/, (m) => (m === 'https' ? 'wss' : 'ws'));
+  const imgBase = [apiBase, 'https://koura-api.maktechgroup.tech']
+    .filter((value, index, list) => value && list.indexOf(value) === index)
+    .join(' ');
   // Allow eval() in development for webpack source-map devtool
   const cspScriptSrc = isProd ? "'self'" : "'self' 'unsafe-eval'";
 
@@ -78,6 +81,7 @@ module.exports = (env, argv) => {
         cspScriptSrc,
         apiBase,
         wsBase,
+        imgBase,
         minify: isProd
           ? {
               collapseWhitespace: true,

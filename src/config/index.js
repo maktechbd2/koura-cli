@@ -125,6 +125,9 @@ export const TOAST_CONFIG = {
   POSITION: 'top-right',
   TOASTER_ID: 'app',
   DURATION: 4000,
+  PUBLIC_OFFSET_TOP: 122,
+  ADMIN_OFFSET_TOP: 16,
+  OFFSET_RIGHT: 10,
 };
 
 export const SOCKET_CONFIG = {

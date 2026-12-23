@@ -229,8 +229,13 @@ const useServiceBooking = (service, packages, { additionalFeatures = [] } = {}) 
   }, []);
 
   const handleSelectContactMethod = useCallback((contactMethod) => {
+    if (contactMethod === CONTACT_METHODS.CHAT && !isAuthenticated) {
+      navigate(ROUTES.LOGIN, { state: { from: location } });
+      return;
+    }
+
     dispatch({ type: BOOKING_ACTION.SELECT_CONTACT_METHOD, contactMethod });
-  }, []);
+  }, [isAuthenticated, location, navigate]);
 
   const handleCloseChat = useCallback(() => {
     dispatch({ type: BOOKING_ACTION.CLOSE_CHAT });

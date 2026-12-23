@@ -55,11 +55,10 @@ export const API_ENDPOINTS = {
   },
 
   CHAT: {
-    ROOM: "/api/v1/chat/room",
-    ROOMS: "/api/v1/chat/rooms",
-    MESSAGES: (id) => `/api/v1/chat/rooms/${id}/messages`,
-    SEND_MESSAGE: (id) => `/api/v1/chat/rooms/${id}/messages`,
-    MARK_READ: (id) => `/api/v1/chat/rooms/${id}/read`,
+    LIST: "/api/messages",
+    THREAD: (id) => `/api/messages/${id}`,
+    SEND: "/api/messages",
+    DELETE: (id) => `/api/messages/${id}`,
   },
 
   PRODUCTS: {

@@ -89,6 +89,7 @@ LandingChatComposer.displayName = 'LandingChatComposer';
 const LandingChatWidget = memo(
   ({
     messages,
+    isLoading = false,
     inputValue,
     inputRef,
     onClose,
@@ -123,9 +124,15 @@ const LandingChatWidget = memo(
         </header>
 
         <div ref={messagesRef} className={LANDING_CHAT_MESSAGES_CLASS}>
-          {messages.map((message) => (
-            <LandingChatMessage key={message.id} message={message} />
-          ))}
+          {isLoading ? (
+            <p className="text-sm text-[#898e99]">{LANDING_CHAT_COPY.loadingMessage}</p>
+          ) : messages.length === 0 ? (
+            <p className="text-sm text-[#898e99]">{LANDING_CHAT_COPY.promptMessage}</p>
+          ) : (
+            messages.map((message) => (
+              <LandingChatMessage key={message.id} message={message} />
+            ))
+          )}
         </div>
 
         <LandingChatComposer

@@ -10,6 +10,7 @@ export function useSocket({
   onTypingStop,
   onUserOnline,
   onUserOffline,
+  onConversationDeleted,
 } = {}) {
   // Refs for callbacks — updated every render, never in deps
   const onMessageRef = useRef(onMessage);
@@ -17,12 +18,14 @@ export function useSocket({
   const onTypingStopRef = useRef(onTypingStop);
   const onUserOnlineRef = useRef(onUserOnline);
   const onUserOfflineRef = useRef(onUserOffline);
+  const onConversationDeletedRef = useRef(onConversationDeleted);
 
   onMessageRef.current = onMessage;
   onTypingStartRef.current = onTypingStart;
   onTypingStopRef.current = onTypingStop;
   onUserOnlineRef.current = onUserOnline;
   onUserOfflineRef.current = onUserOffline;
+  onConversationDeletedRef.current = onConversationDeleted;
 
   const [isConnected, setIsConnected] = useState(() => socket.connected);
   const [socketError, setSocketError] = useState(null);
@@ -51,6 +54,7 @@ export function useSocket({
     const handleTypingStop = (payload) => onTypingStopRef.current?.(payload);
     const handleUserOnline = (payload) => onUserOnlineRef.current?.(payload);
     const handleUserOffline = (payload) => onUserOfflineRef.current?.(payload);
+    const handleConversationDeleted = (payload) => onConversationDeletedRef.current?.(payload);
 
     // Register connect listener BEFORE calling connect (race condition prevention)
     socket.on('connect', handleConnect);
@@ -61,6 +65,7 @@ export function useSocket({
     socket.on('typing:stop', handleTypingStop);
     socket.on('user:online', handleUserOnline);
     socket.on('user:offline', handleUserOffline);
+    socket.on('conversation:deleted', handleConversationDeleted);
 
     if (!socket.connected) {
       socket.connect();
@@ -83,6 +88,7 @@ export function useSocket({
       socket.off('typing:stop', handleTypingStop);
       socket.off('user:online', handleUserOnline);
       socket.off('user:offline', handleUserOffline);
+      socket.off('conversation:deleted', handleConversationDeleted);
     };
   }, [conversationId]);
 

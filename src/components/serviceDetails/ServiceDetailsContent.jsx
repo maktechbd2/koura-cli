@@ -1,17 +1,22 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { CATALOG_ALL_CATEGORY, SERVICE_DETAILS_CATEGORY_PARAM } from '../../config';
 import useLandingSearch from '../../hooks/useLandingSearch';
 import usePostedMediaHydration from '../../hooks/usePostedMediaHydration';
+import usePublicAds from '../../hooks/usePublicAds';
 import useScrollToTop from '../../hooks/useScrollToTop';
 import { useSEO } from '../../hooks/useSEO';
-import { ALL_CATALOG_SERVICES, getPromotionalServices } from '../catalog/catalogRegistry';
+import { ALL_CATALOG_SERVICES } from '../catalog/catalogRegistry';
 import LandingFooter from '../home/LandingFooter';
 import LandingHeader from '../home/LandingHeader';
+import { fetchPublicAdDetails } from '../../services/publicAds';
 import ServiceDetailsNotFound from './ServiceDetailsNotFound';
 import ServiceDetailsView from './ServiceDetailsView';
 import { SERVICE_DETAILS_CONTENT } from './serviceDetailsCopy';
-import { getCatalogServiceDetails } from './serviceDetailsData';
+import {
+  EMPTY_CATALOG_SERVICE_DETAILS,
+  getCatalogServiceDetails,
+} from './serviceDetailsData';
 import '../home/homeMarketplace.css';
 import './serviceDetailsStorefront.css';
 import './serviceBookingExperience.css';
@@ -27,6 +32,14 @@ const ServiceDetailsContent = memo(() => {
   const [searchParams] = useSearchParams();
   const mediaVersion = usePostedMediaHydration();
   const selectedCategory = searchParams.get(SERVICE_DETAILS_CATEGORY_PARAM) ?? CATALOG_ALL_CATEGORY;
+  const catalogDetails = useMemo(
+    () => getCatalogServiceDetails(serviceId),
+    [mediaVersion, serviceId],
+  );
+  const [adDetails, setAdDetails] = useState(EMPTY_CATALOG_SERVICE_DETAILS);
+  const [isLoadingAd, setIsLoadingAd] = useState(!catalogDetails.service);
+  const { ads } = usePublicAds();
+  const details = catalogDetails.service ? catalogDetails : adDetails;
   const {
     service,
     packages,
@@ -37,13 +50,41 @@ const ServiceDetailsContent = memo(() => {
     sizes,
     options,
     galleryImages,
-  } = useMemo(() => getCatalogServiceDetails(serviceId), [mediaVersion, serviceId]);
+  } = details;
   const relatedServices = useMemo(
-    () => (service ? getPromotionalServices(service, selectedCategory) : []),
-    [selectedCategory, service],
+    () => ads.filter((ad) => ad.id !== serviceId),
+    [ads, serviceId],
   );
   const { searchValue, handleSearchChange, handleSearchSubmit } =
     useLandingSearch(ALL_CATALOG_SERVICES);
+
+  useEffect(() => {
+    if (catalogDetails.service) {
+      setAdDetails(EMPTY_CATALOG_SERVICE_DETAILS);
+      setIsLoadingAd(false);
+      return undefined;
+    }
+
+    let isActive = true;
+    setIsLoadingAd(true);
+
+    const loadAdDetails = async () => {
+      const result = await fetchPublicAdDetails(serviceId);
+
+      if (!isActive) {
+        return;
+      }
+
+      setAdDetails(result.details ?? EMPTY_CATALOG_SERVICE_DETAILS);
+      setIsLoadingAd(false);
+    };
+
+    loadAdDetails();
+
+    return () => {
+      isActive = false;
+    };
+  }, [catalogDetails.service, serviceId]);
 
   useScrollToTop();
   useSEO(buildServiceSeo(service, overview));
@@ -56,7 +97,7 @@ const ServiceDetailsContent = memo(() => {
         onSearchSubmit={handleSearchSubmit}
       />
 
-      {service ? (
+      {isLoadingAd ? null : service ? (
         <ServiceDetailsView
           key={`${service.id}-${selectedCategory}`}
           service={service}

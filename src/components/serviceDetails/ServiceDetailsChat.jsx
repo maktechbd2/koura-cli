@@ -1,8 +1,8 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, MessageCircle, Minus, Send, X, Maximize2, Minimize2 } from 'lucide-react';
+import { MessageCircle, Minus, Send, X, Maximize2, Minimize2 } from 'lucide-react';
 import useServiceDetailsChat from '../../hooks/useServiceDetailsChat';
-import { SERVICE_CHAT_PRO, SERVICE_CHAT_SEED_MESSAGES } from './serviceDetailsData';
+import { SERVICE_CHAT_PRO } from './serviceDetailsData';
 
 const MessageList = ({ messages }) =>
   messages.map((message) => (
@@ -12,52 +12,8 @@ const MessageList = ({ messages }) =>
     </div>
   ));
 
-const OfferCard = ({ offer, copy }) => (
-  <article className="service-chat-offer">
-    <div className="service-chat-offer-heading">
-      <span className="service-chat-offer-icon">
-        <FileText size={18} aria-hidden="true" />
-      </span>
-      <div>
-        <h3>{copy.title}</h3>
-        <span className="service-chat-offer-status">{copy.status}</span>
-      </div>
-    </div>
-    <div className="service-chat-offer-booking">
-      <span>{copy.bookingIdLabel}</span>
-      <strong>{offer.bookingId}</strong>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">{copy.itemColumn}</th>
-          <th scope="col">{copy.qtyColumn}</th>
-          <th scope="col">{copy.costColumn}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {offer.lineItems.map((item) => (
-          <tr key={item.id}>
-            <td>{item.item}</td>
-            <td>{item.quantity}</td>
-            <td>{item.costLabel}</td>
-          </tr>
-        ))}
-      </tbody>
-      <tfoot>
-        <tr>
-          <th scope="row" colSpan={2}>
-            {copy.totalLabel}
-          </th>
-          <td>{offer.totalLabel}</td>
-        </tr>
-      </tfoot>
-    </table>
-  </article>
-);
-
 const ServiceDetailsChat = memo(({ service, selectedPackage, onClose }) => {
-  const chat = useServiceDetailsChat({ service, selectedPackage });
+  const chat = useServiceDetailsChat();
   const [isMinimized, setIsMinimized] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const scrollRef = useRef(null);
@@ -141,9 +97,13 @@ const ServiceDetailsChat = memo(({ service, selectedPackage, onClose }) => {
             <p className="service-chat-date">
               {chat.timestamp.dateLabel} · {chat.timestamp.timeLabel}
             </p>
-            <MessageList messages={chat.messages.slice(0, SERVICE_CHAT_SEED_MESSAGES.length)} />
-            <OfferCard offer={chat.offer} copy={chat.copy.offerCard} />
-            <MessageList messages={chat.messages.slice(SERVICE_CHAT_SEED_MESSAGES.length)} />
+            {chat.isLoading ? (
+              <p className="service-chat-date">Loading messages…</p>
+            ) : chat.messages.length === 0 ? (
+              <p className="service-chat-date">No messages yet. Say hello!</p>
+            ) : (
+              <MessageList messages={chat.messages} />
+            )}
           </div>
           <div className="service-chat-composer">
             <label className="sr-only" htmlFor="service-chat-message">
