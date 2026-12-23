@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import toast from 'react-hot-toast';
 import {
   FORGOT_PASSWORD_COPY,
   FORGOT_PASSWORD_STEPS,
@@ -10,6 +9,7 @@ import {
   resetPasswordWithToken,
   verifyPasswordResetOtp,
 } from '../services/authPasswordReset';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const getErrorMessage = (error, fallback) =>
   error?.data?.message ?? error?.message ?? fallback;
@@ -80,7 +80,7 @@ const useForgotPassword = ({ onBackToLogin, onCompleted } = {}) => {
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      toast.error(Object.values(nextErrors)[0]);
+      showWarningToast(Object.values(nextErrors)[0]);
       return false;
     }
 
@@ -93,13 +93,13 @@ const useForgotPassword = ({ onBackToLogin, onCompleted } = {}) => {
     if (error) {
       const message = getErrorMessage(error, FORGOT_PASSWORD_COPY.toasts.requestFailed);
       setErrors({ form: message });
-      toast.error(message);
+      showWarningToast(message);
       return false;
     }
 
     setEmail(trimmedEmail);
     setStep(FORGOT_PASSWORD_STEPS.OTP);
-    toast.success(data?.message || FORGOT_PASSWORD_COPY.toasts.otpSent);
+    showSuccessToast(data?.message || FORGOT_PASSWORD_COPY.toasts.otpSent);
     return true;
   }, [email]);
 
@@ -113,11 +113,11 @@ const useForgotPassword = ({ onBackToLogin, onCompleted } = {}) => {
     setIsResending(false);
 
     if (error) {
-      toast.error(getErrorMessage(error, FORGOT_PASSWORD_COPY.toasts.requestFailed));
+      showWarningToast(getErrorMessage(error, FORGOT_PASSWORD_COPY.toasts.requestFailed));
       return;
     }
 
-    toast.success(data?.message || FORGOT_PASSWORD_COPY.toasts.otpSent);
+    showSuccessToast(data?.message || FORGOT_PASSWORD_COPY.toasts.otpSent);
   }, [email]);
 
   const verifyOtp = useCallback(async () => {
@@ -132,7 +132,7 @@ const useForgotPassword = ({ onBackToLogin, onCompleted } = {}) => {
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      toast.error(Object.values(nextErrors)[0]);
+      showWarningToast(Object.values(nextErrors)[0]);
       return false;
     }
 
@@ -148,13 +148,13 @@ const useForgotPassword = ({ onBackToLogin, onCompleted } = {}) => {
     if (error) {
       const message = getErrorMessage(error, FORGOT_PASSWORD_COPY.toasts.requestFailed);
       setErrors({ form: message });
-      toast.error(message);
+      showWarningToast(message);
       return false;
     }
 
     setResetToken(token || '');
     setStep(FORGOT_PASSWORD_STEPS.RESET);
-    toast.success(data?.message || FORGOT_PASSWORD_COPY.toasts.otpVerified);
+    showSuccessToast(data?.message || FORGOT_PASSWORD_COPY.toasts.otpVerified);
     return true;
   }, [email, otp]);
 
@@ -175,7 +175,7 @@ const useForgotPassword = ({ onBackToLogin, onCompleted } = {}) => {
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      toast.error(Object.values(nextErrors)[0]);
+      showWarningToast(Object.values(nextErrors)[0]);
       return false;
     }
 
@@ -194,11 +194,11 @@ const useForgotPassword = ({ onBackToLogin, onCompleted } = {}) => {
     if (error) {
       const message = getErrorMessage(error, FORGOT_PASSWORD_COPY.toasts.requestFailed);
       setErrors({ form: message });
-      toast.error(message);
+      showWarningToast(message);
       return false;
     }
 
-    toast.success(data?.message || FORGOT_PASSWORD_COPY.toasts.passwordReset);
+    showSuccessToast(data?.message || FORGOT_PASSWORD_COPY.toasts.passwordReset);
     resetFlowState();
     onCompleted?.();
     return true;

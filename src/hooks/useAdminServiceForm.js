@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { buildAdminServiceDetailsRoute } from '../config';
 import { ADMIN_SERVICE_FORM_COPY } from '../components/admin/serviceForm/adminServiceFormCopy';
 import {
@@ -45,6 +44,7 @@ import {
   fetchAdminServiceById,
   updateAdminService,
 } from '../services/adminServices';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const useAdminServiceForm = () => {
   const navigate = useNavigate();
@@ -90,7 +90,7 @@ const useAdminServiceForm = () => {
 
       if (error) {
         setApiCategories([]);
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_SERVICE_FORM_COPY.toasts.categoriesLoadFailed,
@@ -136,7 +136,7 @@ const useAdminServiceForm = () => {
         setIsNotFound(true);
         setIsLoadingDetails(false);
         initialBannerUrlRef.current = null;
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_SERVICE_FORM_COPY.toasts.loadFailed,
@@ -593,7 +593,7 @@ const useAdminServiceForm = () => {
         const { success, error } = await deleteAdminServiceImage(imageId);
 
         if (!success || error) {
-          toast.error(
+          showWarningToast(
             error?.data?.message ??
               error?.message ??
               ADMIN_SERVICE_FORM_COPY.toasts.imageDeleteFailed,
@@ -601,7 +601,7 @@ const useAdminServiceForm = () => {
           return;
         }
 
-        toast.success(ADMIN_SERVICE_FORM_COPY.toasts.imageDeleted);
+        showSuccessToast(ADMIN_SERVICE_FORM_COPY.toasts.imageDeleted);
       }
 
       revokePreviewUrl(imageToRemove);
@@ -653,7 +653,7 @@ const useAdminServiceForm = () => {
         setIsSubmitting(false);
 
         if (error || !updatedDetails?.service?.id) {
-          toast.error(
+          showWarningToast(
             error?.data?.message ??
               error?.message ??
               ADMIN_SERVICE_FORM_COPY.toasts.updateFailed,
@@ -661,7 +661,7 @@ const useAdminServiceForm = () => {
           return;
         }
 
-        toast.success(ADMIN_SERVICE_FORM_COPY.toasts.updated);
+        showSuccessToast(ADMIN_SERVICE_FORM_COPY.toasts.updated);
         revokePreviewUrl(bannerImage);
         revokePreviewUrls(values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]);
         navigate(buildAdminServiceDetailsRoute(updatedDetails.service.id), {
@@ -690,7 +690,7 @@ const useAdminServiceForm = () => {
       setIsSubmitting(false);
 
       if (error || !createdDetails?.service?.id) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_SERVICE_FORM_COPY.toasts.createFailed,
@@ -698,7 +698,7 @@ const useAdminServiceForm = () => {
         return;
       }
 
-      toast.success(ADMIN_SERVICE_FORM_COPY.toasts.created);
+      showSuccessToast(ADMIN_SERVICE_FORM_COPY.toasts.created);
       revokePreviewUrl(bannerImage);
       revokePreviewUrls(values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]);
       navigate(buildAdminServiceDetailsRoute(createdDetails.service.id), {

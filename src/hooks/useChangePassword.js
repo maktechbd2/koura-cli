@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { ACCOUNT_CONTENT } from '../components/account/accountCopy';
 import {
   ACCOUNT_MIN_PASSWORD_LENGTH,
@@ -7,6 +6,7 @@ import {
 } from '../components/account/accountData';
 import { hasChangePasswordInput } from '../components/account/accountUtils';
 import { changePassword } from '../services/authChangePassword';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const createEmptyPasswordFields = () => ({
   [ACCOUNT_PASSWORD_FIELDS.CURRENT]: '',
@@ -58,17 +58,17 @@ const useChangePassword = () => {
       const confirmPassword = fields[ACCOUNT_PASSWORD_FIELDS.CONFIRM].trim();
 
       if (!currentPassword) {
-        toast.error(ACCOUNT_CONTENT.toasts.currentPasswordRequired);
+        showWarningToast(ACCOUNT_CONTENT.toasts.currentPasswordRequired);
         return;
       }
 
       if (newPassword.length < ACCOUNT_MIN_PASSWORD_LENGTH) {
-        toast.error(ACCOUNT_CONTENT.toasts.passwordTooShort);
+        showWarningToast(ACCOUNT_CONTENT.toasts.passwordTooShort);
         return;
       }
 
       if (newPassword !== confirmPassword) {
-        toast.error(ACCOUNT_CONTENT.toasts.passwordMismatch);
+        showWarningToast(ACCOUNT_CONTENT.toasts.passwordMismatch);
         return;
       }
 
@@ -83,14 +83,14 @@ const useChangePassword = () => {
       setIsSubmitting(false);
 
       if (error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ?? error?.message ?? 'Failed to change password.',
         );
         return;
       }
 
       resetPasswordFields();
-      toast.success(data?.message || ACCOUNT_CONTENT.toasts.passwordChanged);
+      showSuccessToast(data?.message || ACCOUNT_CONTENT.toasts.passwordChanged);
     },
     [fields, resetPasswordFields],
   );

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useDispatch } from 'react-redux';
 import { PROFILE_COPY } from '../components/admin/profile/profileCopy';
 import {
@@ -13,6 +12,7 @@ import { httpMethods } from '../services/httpMethods';
 import { changePassword } from '../services/authChangePassword';
 import { updateUserProfile } from '../services/userProfile';
 import { updateUser } from '../store/slices/authSlice';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 
 
@@ -165,7 +165,7 @@ const useAdminProfile = () => {
       setIsSaving(false);
 
       if (error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ?? error?.message ?? 'Failed to update profile.',
         );
         return;
@@ -191,7 +191,7 @@ const useAdminProfile = () => {
           },
         ),
       );
-      toast.success(PROFILE_COPY.toasts.profileUpdated);
+      showSuccessToast(PROFILE_COPY.toasts.profileUpdated);
     },
     [avatarFile, avatarPreviewUrl, dispatch, email, name],
   );
@@ -221,7 +221,7 @@ const useAdminProfile = () => {
       setIsSaving(false);
 
       if (error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ?? error?.message ?? 'Failed to change password.',
         );
         return;
@@ -231,7 +231,7 @@ const useAdminProfile = () => {
       setNewPassword('');
       setConfirmPassword('');
       setPasswordVisibility(DEFAULT_PASSWORD_VISIBILITY);
-      toast.success(data?.message || PROFILE_COPY.toasts.passwordChanged);
+      showSuccessToast(data?.message || PROFILE_COPY.toasts.passwordChanged);
     },
     [confirmPassword, currentPassword, newPassword],
   );

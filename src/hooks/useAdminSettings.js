@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { SETTINGS_COPY } from '../components/admin/settings/settingsCopy';
 import { SETTINGS_MODERATOR_PAGE_SIZE } from '../components/admin/settings/settingsData';
 import { updateModeratorAccess } from '../components/admin/settings/settingsAccessUtils';
@@ -18,6 +17,7 @@ import {
   inviteAdminModerator,
   updateAdminModeratorAccess,
 } from '../services/adminSettings';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const useAdminSettings = () => {
   const [inviteForm, setInviteForm] = useState(EMPTY_INVITE_FORM);
@@ -51,7 +51,7 @@ const useAdminSettings = () => {
       if (result.error) {
         setModerators([]);
         setTotalModerators(0);
-        toast.error(
+        showWarningToast(
           result.error?.data?.message ??
             result.error?.message ??
             SETTINGS_COPY.toasts.loadFailed,
@@ -130,7 +130,7 @@ const useAdminSettings = () => {
       setIsSendingInvite(false);
 
       if (error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ?? error?.message ?? SETTINGS_COPY.toasts.inviteFailed,
         );
         return;
@@ -150,7 +150,7 @@ const useAdminSettings = () => {
         setTotalModerators((count) => count + 1);
       }
 
-      toast.success(message || SETTINGS_COPY.toasts.inviteSent);
+      showSuccessToast(message || SETTINGS_COPY.toasts.inviteSent);
     },
     [currentPage, inviteForm],
   );
@@ -178,7 +178,7 @@ const useAdminSettings = () => {
 
     if (error || !moderator) {
       setIsDetailsModalOpen(false);
-      toast.error(
+      showWarningToast(
         error?.data?.message ?? error?.message ?? SETTINGS_COPY.toasts.detailsFailed,
       );
       return;
@@ -216,7 +216,7 @@ const useAdminSettings = () => {
     setIsSavingAccess(false);
 
     if (error) {
-      toast.error(
+      showWarningToast(
         error?.data?.message ?? error?.message ?? SETTINGS_COPY.toasts.accessFailed,
       );
       return;
@@ -230,7 +230,7 @@ const useAdminSettings = () => {
       }),
     );
     setAccessModeratorId(null);
-    toast.success(SETTINGS_COPY.toasts.accessSaved);
+    showSuccessToast(SETTINGS_COPY.toasts.accessSaved);
   }, [isSavingAccess]);
 
   return {

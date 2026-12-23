@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { ORDERS_CONTENT } from '../components/orders/ordersCopy';
 import {
@@ -10,6 +9,7 @@ import {
   formatOrderCount,
 } from '../components/orders/ordersData';
 import { buildOrderDetailsRoute } from '../config';
+import { showSuccessToast } from '../utils/notify';
 
 const useOrders = (orders = ORDER_ITEMS) => {
   const navigate = useNavigate();
@@ -38,15 +38,15 @@ const useOrders = (orders = ORDER_ITEMS) => {
   );
 
   const handlePayNow = useCallback(() => {
-    toast.success(ORDERS_CONTENT.toasts.payNow);
+    showSuccessToast(ORDERS_CONTENT.toasts.payNow);
   }, []);
 
   const handleCancelBooking = useCallback(() => {
-    toast.success(ORDERS_CONTENT.toasts.cancelBooking);
+    showSuccessToast(ORDERS_CONTENT.toasts.cancelBooking);
   }, []);
 
   const handleDownload = useCallback(() => {
-    toast.success(ORDERS_CONTENT.toasts.download);
+    showSuccessToast(ORDERS_CONTENT.toasts.download);
   }, []);
 
   return {

@@ -1,6 +1,5 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import toast from 'react-hot-toast';
 import { ChevronRight, ChevronsLeft, ChevronsRight, LogOut, X } from 'lucide-react';
 import { ROUTES } from '../../../../config';
 import { logout, selectUser } from '../../../../store/slices/authSlice';
@@ -28,6 +27,7 @@ import {
   SIDEBAR_NAV_SCROLL_CLASS,
   SIDEBAR_SECTION_LABEL_CLASS,
 } from './sidebarNav';
+import { showSuccessToast, showWarningToast } from '../../../../utils/notify';
 
 const getNavClass = ({ isActive }) =>
   `${SIDEBAR_NAV_BASE_CLASS} ${isActive ? SIDEBAR_NAV_ACTIVE_CLASS : SIDEBAR_NAV_INACTIVE_CLASS}`;
@@ -42,7 +42,7 @@ const SidebarNavItem = ({ item, onNavigate }) => {
       <button
         type="button"
         onClick={() => {
-          toast(SIDEBAR_COPY.comingSoon);
+          showWarningToast(SIDEBAR_COPY.comingSoon);
           onNavigate();
         }}
         className={`${SIDEBAR_NAV_BASE_CLASS} ${SIDEBAR_NAV_INACTIVE_CLASS}`}
@@ -101,7 +101,7 @@ const Sidebar = ({
 
   const handleLogout = () => {
     dispatch(logout());
-    toast.success('Signed out successfully');
+    showSuccessToast('Signed out successfully');
     setTimeout(() => navigate(ROUTES.LOGIN), SIDEBAR_LOGOUT_REDIRECT_MS);
   };
 

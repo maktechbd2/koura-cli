@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import toast from 'react-hot-toast';
 import { BOOKING_DETAILS_ADD_MATERIAL_COPY } from '../components/admin/bookingDetails/bookingDetailsAddMaterialCopy';
 import { buildMaterialItemsFromProducts } from '../components/admin/bookingDetails/bookingDetailsUtils';
 import {
@@ -7,6 +6,7 @@ import {
   hasOfferValidationErrors,
   validateOfferProducts,
 } from '../components/admin/bookingsChat/bookingsCreateOfferUtils';
+import { showSuccessToast } from '../utils/notify';
 
 const useAdminBookingDetailsAddMaterial = ({ onClose, onAdd }) => {
   const [products, setProducts] = useState(() => [createEmptyOfferProduct()]);
@@ -50,7 +50,7 @@ const useAdminBookingDetailsAddMaterial = ({ onClose, onAdd }) => {
     }
 
     onAdd(buildMaterialItemsFromProducts(products));
-    toast.success(BOOKING_DETAILS_ADD_MATERIAL_COPY.addSuccessToast);
+    showSuccessToast(BOOKING_DETAILS_ADD_MATERIAL_COPY.addSuccessToast);
     onClose();
   }, [onAdd, onClose, products]);
 

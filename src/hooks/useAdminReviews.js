@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { REVIEWS_COPY } from '../components/admin/reviews/reviewsCopy';
 import {
   REVIEWS_PAGE_SIZE,
@@ -17,6 +16,7 @@ import {
   removeReviewById,
   shouldShowReviewsPagination,
 } from '../components/admin/reviews/reviewsUtils';
+import { showSuccessToast } from '../utils/notify';
 
 const useAdminReviews = () => {
   const [reviews, setReviews] = useState(REVIEWS_SEED);
@@ -78,7 +78,7 @@ const useAdminReviews = () => {
 
     setReviews((current) => removeReviewById(current, pendingDeleteReviewId));
     setPendingDeleteReviewId(null);
-    toast.success(REVIEWS_COPY.toasts.deleted);
+    showSuccessToast(REVIEWS_COPY.toasts.deleted);
   }, [pendingDeleteReviewId]);
 
   return {

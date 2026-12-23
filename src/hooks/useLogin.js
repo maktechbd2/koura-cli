@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LOGIN_COPY } from '../components/login/loginCopy';
@@ -54,7 +54,7 @@ const useLogin = () => {
 
   const completeAuth = useCallback(
     (user, token, successMessage = LOGIN_COPY.toasts.loginSuccess) => {
-      toast.success(successMessage);
+      showSuccessToast(successMessage);
       dispatch(loginSuccess({ user, token }));
       navigate(resolvePostLoginPath(user, fromPath), { replace: true });
     },
@@ -114,7 +114,7 @@ const useLogin = () => {
       setErrors(validationErrors);
       const firstError = Object.values(validationErrors)[0];
       if (firstError) {
-        toast.error(firstError);
+        showWarningToast(firstError);
       }
       return;
     }
@@ -134,7 +134,7 @@ const useLogin = () => {
           error?.message ??
           LOGIN_COPY.validation.invalidCredentials;
         setErrors({ form: errorMessage });
-        toast.error(errorMessage);
+        showWarningToast(errorMessage);
         return;
       }
 
@@ -143,7 +143,7 @@ const useLogin = () => {
       if (!token || !apiUser) {
         const errorMessage = LOGIN_COPY.validation.invalidCredentials;
         setErrors({ form: errorMessage });
-        toast.error(errorMessage);
+        showWarningToast(errorMessage);
         return;
       }
 
@@ -160,7 +160,7 @@ const useLogin = () => {
     } catch (err) {
       const errorMessage = err?.message || LOGIN_COPY.validation.invalidCredentials;
       setErrors({ form: errorMessage });
-      toast.error(errorMessage);
+      showWarningToast(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -179,7 +179,7 @@ const useLogin = () => {
       setErrors(validationErrors);
       const firstError = Object.values(validationErrors)[0];
       if (firstError) {
-        toast.error(firstError);
+        showWarningToast(firstError);
       }
       return;
     }
@@ -210,7 +210,7 @@ const useLogin = () => {
           error?.message ??
           LOGIN_COPY.validation.registerFailed;
         setErrors({ form: errorMessage });
-        toast.error(errorMessage);
+        showWarningToast(errorMessage);
         return;
       }
 
@@ -219,7 +219,7 @@ const useLogin = () => {
       if (!token || !apiUser) {
         const errorMessage = LOGIN_COPY.validation.registerFailed;
         setErrors({ form: errorMessage });
-        toast.error(errorMessage);
+        showWarningToast(errorMessage);
         return;
       }
 
@@ -238,7 +238,7 @@ const useLogin = () => {
     } catch (err) {
       const errorMessage = err?.message || LOGIN_COPY.validation.registerFailed;
       setErrors({ form: errorMessage });
-      toast.error(errorMessage);
+      showWarningToast(errorMessage);
     } finally {
       setIsLoading(false);
     }

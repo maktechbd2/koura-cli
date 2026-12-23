@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { BOOKINGS_CHAT_COPY } from '../components/admin/bookingsChat/bookingsChatCopy';
 import {
   createBookingsChatSentMessage,
@@ -7,6 +6,7 @@ import {
 } from '../components/admin/bookingsChat/bookingsChatUtils';
 import useBodyScrollLock from './useBodyScrollLock';
 import useEscapeKey from './useEscapeKey';
+import { showSuccessToast } from '../utils/notify';
 
 const useAdminBookingsChat = ({ bookingId, onClose }) => {
   const session = useMemo(() => getBookingsChatSession(bookingId), [bookingId]);
@@ -67,7 +67,7 @@ const useAdminBookingsChat = ({ bookingId, onClose }) => {
   }, []);
 
   const handlePayNow = useCallback(() => {
-    toast.success(BOOKINGS_CHAT_COPY.payNowToast);
+    showSuccessToast(BOOKINGS_CHAT_COPY.payNowToast);
   }, []);
 
   return {

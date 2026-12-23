@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { buildAdminAdsEditRoute, buildAdminAdsNewRoute } from '../config';
 import { ADS_COPY } from '../components/admin/ads/adsCopy';
 import {
@@ -19,6 +18,7 @@ import {
   shouldShowAdsPagination,
 } from '../components/admin/ads/adsUtils';
 import { deleteAdminAd, fetchAdminAds } from '../services/adminAds';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const useAdminAds = () => {
   const navigate = useNavigate();
@@ -49,7 +49,7 @@ const useAdminAds = () => {
       if (result.error) {
         setAds([]);
         setTotalAds(0);
-        toast.error(
+        showWarningToast(
           result.error?.data?.message ??
             result.error?.message ??
             ADS_COPY.toasts.loadFailed,
@@ -162,7 +162,7 @@ const useAdminAds = () => {
     setIsDeleting(false);
 
     if (!success || error) {
-      toast.error(
+      showWarningToast(
         error?.data?.message ??
           error?.message ??
           ADS_COPY.toasts.deleteFailed,
@@ -175,7 +175,7 @@ const useAdminAds = () => {
     const nextTotal = Math.max(0, totalAds - 1);
 
     setPendingDeleteAdId(null);
-    toast.success(ADS_COPY.toasts.deleted);
+    showSuccessToast(ADS_COPY.toasts.deleted);
 
     if (remainingOnPage === 0 && currentPage > ADS_FIRST_PAGE) {
       setCurrentPage((page) => Math.max(ADS_FIRST_PAGE, page - 1));

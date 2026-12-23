@@ -1,6 +1,5 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useSelector } from 'react-redux';
-import toast from 'react-hot-toast';
 import { useSocket } from './useSocket';
 import { socket } from '../services/socket';
 import { httpMethods } from '../services/httpMethods';
@@ -17,6 +16,7 @@ import {
   ADMIN_CHAT_MOCK_ROOMS,
   getAdminChatMockMessages,
 } from '../components/chat/adminChatMockData';
+import { showWarningToast } from '../utils/notify';
 
 /**
  * Orchestrates chat rooms, messages, polling, and socket events.
@@ -75,7 +75,7 @@ export function useChatPanel(mode = 'user') {
       if (cancelled || requestId !== roomsRequestRef.current) return;
 
       if (error) {
-        toast.error(error?.data?.message || error?.message || 'Failed to open chat.');
+        showWarningToast(error?.data?.message || error?.message || 'Failed to open chat.');
       } else {
         const room = data?.data;
         if (room) {
@@ -145,7 +145,7 @@ export function useChatPanel(mode = 'user') {
       if (cancelled || requestId !== activeRoomRequestRef.current) return;
 
       if (error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message || error?.message || 'Failed to load messages.',
         );
       } else {
@@ -359,7 +359,7 @@ export function useChatPanel(mode = 'user') {
     if (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
       setInputValue(text);
-      toast.error(error?.data?.message || error?.message || 'Failed to send message.');
+      showWarningToast(error?.data?.message || error?.message || 'Failed to send message.');
       return;
     }
 

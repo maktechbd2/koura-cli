@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { CUSTOMERS_COPY } from '../components/admin/customers/customersCopy';
 import {
   CUSTOMERS_PAGE_SIZE,
@@ -20,6 +19,7 @@ import {
   fetchAdminCustomers,
   updateAdminCustomerStatus,
 } from '../services/adminCustomers';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const CUSTOMERS_STATUS_SUSPEND = 'suspend';
 const CUSTOMERS_STATUS_ACTIVE = 'active';
@@ -53,7 +53,7 @@ const useAdminCustomers = () => {
       if (result.error) {
         setCustomers([]);
         setTotalCustomers(0);
-        toast.error(
+        showWarningToast(
           result.error?.data?.message ??
             result.error?.message ??
             CUSTOMERS_COPY.toasts.loadFailed,
@@ -123,7 +123,7 @@ const useAdminCustomers = () => {
     const { customer, error } = await fetchAdminCustomerById(customerId);
 
     if (error || !customer) {
-      toast.error(
+      showWarningToast(
         error?.data?.message ?? error?.message ?? CUSTOMERS_COPY.toasts.detailsFailed,
       );
       return;
@@ -151,7 +151,7 @@ const useAdminCustomers = () => {
     setIsUpdatingStatus(false);
 
     if (error) {
-      toast.error(
+      showWarningToast(
         error?.data?.message ?? error?.message ?? CUSTOMERS_COPY.toasts.statusFailed,
       );
       return;
@@ -160,7 +160,7 @@ const useAdminCustomers = () => {
     setCustomers((currentCustomers) =>
       updateCustomerStatus(currentCustomers, customerId, CUSTOMERS_STATUS_ACTIVE),
     );
-    toast.success(CUSTOMERS_COPY.toasts.statusUpdated);
+    showSuccessToast(CUSTOMERS_COPY.toasts.statusUpdated);
   }, []);
 
   const handleCloseSuspend = useCallback(() => {
@@ -187,7 +187,7 @@ const useAdminCustomers = () => {
       setIsUpdatingStatus(false);
 
       if (error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ?? error?.message ?? CUSTOMERS_COPY.toasts.statusFailed,
         );
         return;
@@ -197,7 +197,7 @@ const useAdminCustomers = () => {
         suspendCustomer(currentCustomers, suspendCustomerId, reason),
       );
       setSuspendCustomerId(null);
-      toast.success(CUSTOMERS_SUSPEND_COPY.successToast);
+      showSuccessToast(CUSTOMERS_SUSPEND_COPY.successToast);
     },
     [isUpdatingStatus, suspendCustomerId],
   );

@@ -1,8 +1,8 @@
 import React, { useState, useCallback, memo } from 'react';
 import { useApi } from '../../hooks/useApi';
-import toast from 'react-hot-toast';
 import { httpMethods } from '../../services/httpMethods';
 import { API_ENDPOINTS } from '../../services/httpEndpoint';
+import { showWarningToast, showSuccessToast } from '../../utils/notify';
 
 const ContactForm = memo(() => {
   const [formData, setFormData] = useState({
@@ -30,13 +30,13 @@ const ContactForm = memo(() => {
       const { error } = await submitForm(formData);
 
       if (error) {
-        toast.error(
+        showWarningToast(
           error.message || 'Failed to send message. Please try again.',
         );
         return;
       }
 
-      toast.success('Message sent successfully!');
+      showSuccessToast('Message sent successfully!');
 
       setFormData({
         name: '',

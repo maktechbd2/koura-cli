@@ -122,8 +122,9 @@ export const PERFORMANCE_BUDGETS = {
 };
 
 export const TOAST_CONFIG = {
-  POSITION: 'top-center',
-  DURATION: 3000,
+  POSITION: 'top-right',
+  TOASTER_ID: 'app',
+  DURATION: 4000,
 };
 
 export const SOCKET_CONFIG = {

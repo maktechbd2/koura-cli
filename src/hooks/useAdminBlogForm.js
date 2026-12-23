@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { ROUTES } from '../config';
 import { ADMIN_BLOG_FORM_COPY } from '../components/admin/blogForm/blogFormCopy';
 import {
@@ -25,6 +24,7 @@ import {
   fetchAdminBlogById,
   updateAdminBlog,
 } from '../services/adminBlogs';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const useAdminBlogForm = () => {
   const navigate = useNavigate();
@@ -71,7 +71,7 @@ const useAdminBlogForm = () => {
         setIsNotFound(true);
         setIsLoadingPost(false);
         initialBannerUrlRef.current = null;
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_BLOG_FORM_COPY.toasts.loadFailed,
@@ -204,7 +204,7 @@ const useAdminBlogForm = () => {
         setIsSubmitting(false);
 
         if (error || !updatedPost) {
-          toast.error(
+          showWarningToast(
             error?.data?.message ??
               error?.message ??
               ADMIN_BLOG_FORM_COPY.toasts.updateFailed,
@@ -212,7 +212,7 @@ const useAdminBlogForm = () => {
           return;
         }
 
-        toast.success(ADMIN_BLOG_FORM_COPY.toasts.updated);
+        showSuccessToast(ADMIN_BLOG_FORM_COPY.toasts.updated);
         revokeBlogBannerPreview(bannerImage);
         setValues({ ...ADMIN_BLOG_FORM_EMPTY_VALUES });
         navigate(ROUTES.ADMIN_BLOG, { replace: true });
@@ -239,7 +239,7 @@ const useAdminBlogForm = () => {
       setIsSubmitting(false);
 
       if (error || !createdPost) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_BLOG_FORM_COPY.toasts.createFailed,
@@ -247,7 +247,7 @@ const useAdminBlogForm = () => {
         return;
       }
 
-      toast.success(ADMIN_BLOG_FORM_COPY.toasts.created);
+      showSuccessToast(ADMIN_BLOG_FORM_COPY.toasts.created);
       revokeBlogBannerPreview(bannerImage);
       setValues({ ...ADMIN_BLOG_FORM_EMPTY_VALUES });
       navigate(ROUTES.ADMIN_BLOG, { replace: true });

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { ORDER_DETAILS_CONTENT } from '../components/orderDetails/orderDetailsCopy';
 import { findOrderDetails } from '../components/orderDetails/orderDetailsData';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const SECTION_IDS = {
   bookingSummary: 'bookingSummary',
@@ -31,20 +31,20 @@ const useOrderDetails = (orderId) => {
   }, []);
 
   const handlePayMaterials = useCallback(() => {
-    toast.success(ORDER_DETAILS_CONTENT.toasts.payMaterials);
+    showSuccessToast(ORDER_DETAILS_CONTENT.toasts.payMaterials);
   }, []);
 
   const handlePayNow = useCallback(() => {
-    toast.success(ORDER_DETAILS_CONTENT.toasts.payNow);
+    showSuccessToast(ORDER_DETAILS_CONTENT.toasts.payNow);
   }, []);
 
   const handleSubmitFeedback = useCallback(({ rating }) => {
     if (!rating) {
-      toast.error(ORDER_DETAILS_CONTENT.toasts.feedbackRatingRequired);
+      showWarningToast(ORDER_DETAILS_CONTENT.toasts.feedbackRatingRequired);
       return false;
     }
 
-    toast.success(ORDER_DETAILS_CONTENT.toasts.feedbackSubmitted);
+    showSuccessToast(ORDER_DETAILS_CONTENT.toasts.feedbackSubmitted);
     return true;
   }, []);
 

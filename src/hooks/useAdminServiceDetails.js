@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { ADMIN_SERVICE_DETAILS_COPY } from '../components/admin/serviceDetails/adminServiceDetailsCopy';
 import { buildAdminServiceDetailsViewModel } from '../components/admin/serviceDetails/adminServiceDetailsUtils';
 import { fetchAdminServiceById } from '../services/adminServices';
+import { showWarningToast } from '../utils/notify';
 
 const useAdminServiceDetails = () => {
   const { serviceId } = useParams();
@@ -31,7 +31,7 @@ const useAdminServiceDetails = () => {
       if (error || !nextDetails) {
         setDetails(null);
         setIsLoading(false);
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_SERVICE_DETAILS_COPY.toasts?.loadFailed ??

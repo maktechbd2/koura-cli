@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import toast from 'react-hot-toast';
 import { BOOKINGS_CREATE_OFFER_COPY } from '../components/admin/bookingsChat/bookingsCreateOfferCopy';
 import {
   buildChatOfferFromProducts,
@@ -7,6 +6,7 @@ import {
   hasOfferValidationErrors,
   validateOfferProducts,
 } from '../components/admin/bookingsChat/bookingsCreateOfferUtils';
+import { showSuccessToast } from '../utils/notify';
 
 const useAdminBookingsCreateOffer = ({ bookingId, onClose, onSend }) => {
   const [products, setProducts] = useState(() => [createEmptyOfferProduct()]);
@@ -51,7 +51,7 @@ const useAdminBookingsCreateOffer = ({ bookingId, onClose, onSend }) => {
 
     const offer = buildChatOfferFromProducts(bookingId, products);
     onSend(offer);
-    toast.success(BOOKINGS_CREATE_OFFER_COPY.sendSuccessToast);
+    showSuccessToast(BOOKINGS_CREATE_OFFER_COPY.sendSuccessToast);
     onClose();
   }, [bookingId, onClose, onSend, products]);
 

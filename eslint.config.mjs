@@ -55,22 +55,9 @@ export default [
     },
   },
 
-  // Test files — add Jest globals
-  {
-    files: ['src/**/__tests__/**/*.{js,jsx}', 'src/**/*.test.{js,jsx}', 'src/setupTests.js'],
-    languageOptions: {
-      globals: {
-        ...globals.jest,
-      },
-    },
-    rules: {
-      'no-unused-vars': 'warn', // Relax in tests (e.g. destructured but unused mock vars)
-    },
-  },
-
   // Config / build files — CommonJS Node context
   {
-    files: ['webpack.config.js', 'jest.config.js', 'postcss.config.js', 'scripts/**/*.js'],
+    files: ['webpack.config.js', 'postcss.config.js', 'scripts/**/*.js'],
     languageOptions: {
       ecmaVersion: 2019,
       sourceType: 'script',
@@ -95,17 +82,6 @@ export default [
     },
     rules: {
       'no-var': 'off',
-    },
-  },
-
-  // Jest asset mocks — CommonJS stubs
-  {
-    files: ['src/__mocks__/**/*.js'],
-    languageOptions: {
-      sourceType: 'script',
-      globals: {
-        ...globals.node,
-      },
     },
   },
 

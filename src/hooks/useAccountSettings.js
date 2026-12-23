@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useDispatch, useSelector } from 'react-redux';
 import { ACCOUNT_CONTENT } from '../components/account/accountCopy';
 import { ACCOUNT_PROFILE_FIELDS } from '../components/account/accountData';
@@ -13,6 +12,7 @@ import { API_ENDPOINTS } from '../services/httpEndpoint';
 import { httpMethods } from '../services/httpMethods';
 import { updateUserProfile } from '../services/userProfile';
 import { selectUser, updateUser } from '../store/slices/authSlice';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const EMPTY_PROFILE = {
   fullName: '',
@@ -128,12 +128,12 @@ const useAccountSettings = () => {
       event.preventDefault();
 
       if (!profile.fullName?.trim()) {
-        toast.error(ACCOUNT_CONTENT.validation.fullNameRequired);
+        showWarningToast(ACCOUNT_CONTENT.validation.fullNameRequired);
         return;
       }
 
       if (!profile.email?.trim()) {
-        toast.error(ACCOUNT_CONTENT.validation.emailRequired);
+        showWarningToast(ACCOUNT_CONTENT.validation.emailRequired);
         return;
       }
 
@@ -150,7 +150,7 @@ const useAccountSettings = () => {
       setIsSaving(false);
 
       if (error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ?? error?.message ?? 'Failed to update profile.',
         );
         return;
@@ -174,7 +174,7 @@ const useAccountSettings = () => {
       setSavedProfile(nextProfile);
       setProfile(nextProfile);
       setAvatarFile(null);
-      toast.success(ACCOUNT_CONTENT.toasts.profileSaved);
+      showSuccessToast(ACCOUNT_CONTENT.toasts.profileSaved);
     },
     [avatarFile, dispatch, profile],
   );

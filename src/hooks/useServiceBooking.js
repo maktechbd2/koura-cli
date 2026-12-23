@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useReducer } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { ROUTES } from '../config';
 import { loginSuccess, selectIsAuthenticated } from '../store/slices/authSlice';
 import { clearCart } from '../store/slices/cartSlice';
@@ -18,6 +17,7 @@ import {
 } from '../components/serviceDetails/serviceDetailsData';
 import useAdditionalFeatureQty from '../components/serviceDetails/additionalFeatureQty/useAdditionalFeatureQty';
 import { applyAdditionalFeatureSurchargeToPackages } from '../components/serviceDetails/additionalFeatureQty/additionalFeatureQtyUtils';
+import { showSuccessToast } from '../utils/notify';
 
 const BOOKING_ACTION = {
   SELECT_PACKAGE: 'SELECT_PACKAGE',
@@ -267,7 +267,7 @@ const useServiceBooking = (service, packages, { additionalFeatures = [] } = {}) 
     (event) => {
       event.preventDefault();
       addConfirmedItem();
-      toast.success(SERVICE_DETAILS_CONTENT.booking.success);
+      showSuccessToast(SERVICE_DETAILS_CONTENT.booking.success);
       dispatch({ type: BOOKING_ACTION.COMPLETE_CONFIRMATION });
     },
     [addConfirmedItem],

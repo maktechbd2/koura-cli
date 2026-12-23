@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import {
   buildAdminServiceEditRoute,
   buildAdminServiceNewRoute,
@@ -22,6 +21,7 @@ import {
   shouldShowServicesPagination,
 } from '../components/admin/services/servicesUtils';
 import { deleteAdminService, fetchAdminServices } from '../services/adminServices';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const useAdminServices = () => {
   const navigate = useNavigate();
@@ -51,7 +51,7 @@ const useAdminServices = () => {
       if (result.error) {
         setServices([]);
         setTotalServices(0);
-        toast.error(
+        showWarningToast(
           result.error?.data?.message ??
             result.error?.message ??
             SERVICES_COPY.toasts.loadFailed,
@@ -156,7 +156,7 @@ const useAdminServices = () => {
       setIsDeleting(false);
 
       if (!success || error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             SERVICES_COPY.toasts.deleteFailed,
@@ -167,7 +167,7 @@ const useAdminServices = () => {
       const remainingOnPage = services.filter((service) => service.id !== serviceId).length;
       const nextTotal = Math.max(0, totalServices - 1);
 
-      toast.success(SERVICES_COPY.toasts.deleteService);
+      showSuccessToast(SERVICES_COPY.toasts.deleteService);
 
       if (remainingOnPage === 0 && currentPage > 1) {
         setCurrentPage((page) => Math.max(1, page - 1));

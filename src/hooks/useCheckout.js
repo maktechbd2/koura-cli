@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import { getCatalogServiceById } from '../components/catalog/catalogRegistry';
@@ -18,6 +17,7 @@ import {
 } from '../components/checkout/checkoutData';
 import { selectUser } from '../store/slices/authSlice';
 import { selectCartItems } from '../store/slices/cartSlice';
+import { showSuccessToast } from '../utils/notify';
 
 const createCheckoutFields = (user) => ({
   firstName: user?.name ?? '',
@@ -96,7 +96,7 @@ const useCheckout = () => {
 
   const handleConfirm = useCallback((event) => {
     event.preventDefault();
-    toast.success(CHECKOUT_CONTENT.confirmSuccess);
+    showSuccessToast(CHECKOUT_CONTENT.confirmSuccess);
   }, []);
 
   const selectedDate = dates.find((date) => date.id === resolvedSelectedDateId) ?? dates[0];

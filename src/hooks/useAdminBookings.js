@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { BOOKINGS_COPY } from '../components/admin/bookings/bookingsCopy';
 import {
@@ -16,6 +15,7 @@ import {
   updateBookingStatus,
 } from '../components/admin/bookings/bookingsUtils';
 import { buildAdminBookingDetailsRoute } from '../config';
+import { showSuccessToast } from '../utils/notify';
 
 const useAdminBookings = () => {
   const navigate = useNavigate();
@@ -90,7 +90,7 @@ const useAdminBookings = () => {
   const handleStatusChange = useCallback((bookingId, statusId) => {
     setBookings((currentBookings) => updateBookingStatus(currentBookings, bookingId, statusId));
     setOpenActionMenuId(null);
-    toast.success(BOOKINGS_COPY.toasts.statusUpdated);
+    showSuccessToast(BOOKINGS_COPY.toasts.statusUpdated);
   }, []);
 
   return {

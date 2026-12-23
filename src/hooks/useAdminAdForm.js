@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { ROUTES } from '../config';
 import { ADMIN_AD_FORM_COPY } from '../components/admin/adsForm/adsFormCopy';
 import {
@@ -38,6 +37,7 @@ import {
   updateAdminAd,
 } from '../services/adminAds';
 import { fetchAdminCategories } from '../services/adminServices';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const useAdminAdForm = () => {
   const navigate = useNavigate();
@@ -80,7 +80,7 @@ const useAdminAdForm = () => {
 
       if (error) {
         setApiCategories([]);
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_AD_FORM_COPY.toasts.categoriesLoadFailed,
@@ -128,7 +128,7 @@ const useAdminAdForm = () => {
         setIsNotFound(true);
         setIsLoadingDetails(false);
         initialBannerUrlRef.current = null;
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_AD_FORM_COPY.toasts.loadFailed,
@@ -376,7 +376,7 @@ const useAdminAdForm = () => {
       const { success, error } = await deleteAdminAdImage(imageId);
 
       if (!success || error) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_AD_FORM_COPY.toasts.imageDeleteFailed,
@@ -387,7 +387,7 @@ const useAdminAdForm = () => {
       pendingRemoveImageIdsRef.current = pendingRemoveImageIdsRef.current.filter(
         (pendingId) => pendingId !== String(imageId),
       );
-      toast.success(ADMIN_AD_FORM_COPY.toasts.imageDeleted);
+      showSuccessToast(ADMIN_AD_FORM_COPY.toasts.imageDeleted);
     }
 
     revokePreviewUrl(imageToRemove);
@@ -438,7 +438,7 @@ const useAdminAdForm = () => {
         setIsSubmitting(false);
 
         if (error || !updatedDetails?.service?.id) {
-          toast.error(
+          showWarningToast(
             error?.data?.message ??
               error?.message ??
               ADMIN_AD_FORM_COPY.toasts.updateFailed,
@@ -447,7 +447,7 @@ const useAdminAdForm = () => {
         }
 
         pendingRemoveImageIdsRef.current = [];
-        toast.success(ADMIN_AD_FORM_COPY.toasts.updated);
+        showSuccessToast(ADMIN_AD_FORM_COPY.toasts.updated);
         revokePreviewUrl(bannerImage);
         revokePreviewUrls(values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]);
         navigate(ROUTES.ADMIN_ADS, { replace: true });
@@ -474,7 +474,7 @@ const useAdminAdForm = () => {
       setIsSubmitting(false);
 
       if (error || !createdDetails?.service?.id) {
-        toast.error(
+        showWarningToast(
           error?.data?.message ??
             error?.message ??
             ADMIN_AD_FORM_COPY.toasts.createFailed,
@@ -482,7 +482,7 @@ const useAdminAdForm = () => {
         return;
       }
 
-      toast.success(ADMIN_AD_FORM_COPY.toasts.created);
+      showSuccessToast(ADMIN_AD_FORM_COPY.toasts.created);
       revokePreviewUrl(bannerImage);
       revokePreviewUrls(values[ADMIN_SERVICE_FORM_FIELDS.OTHER_IMAGES]);
       navigate(ROUTES.ADMIN_ADS, { replace: true });

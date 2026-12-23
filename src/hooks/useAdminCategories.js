@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
 import { CATEGORIES_COPY, CATEGORIES_VALIDATION } from '../components/admin/categories/categoriesCopy';
 import { CATEGORIES_ADD_KIND } from '../components/admin/categories/categoriesData';
 import {
@@ -19,6 +18,7 @@ import {
   deleteAdminSubcategory,
   fetchAdminCategoriesList,
 } from '../services/adminCategories';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const getErrorMessage = (error, fallback) =>
   error?.data?.message ?? error?.message ?? fallback;
@@ -51,7 +51,7 @@ const useAdminCategories = () => {
         setCategories([]);
         setSubcategories([]);
         setSelectedCategoryId(null);
-        toast.error(getErrorMessage(result.error, CATEGORIES_COPY.toasts.loadFailed));
+        showWarningToast(getErrorMessage(result.error, CATEGORIES_COPY.toasts.loadFailed));
         setIsLoading(false);
         return;
       }
@@ -139,13 +139,13 @@ const useAdminCategories = () => {
         setIsSaving(false);
 
         if (error || !category) {
-          toast.error(getErrorMessage(error, CATEGORIES_COPY.toasts.categorySaveFailed));
+          showWarningToast(getErrorMessage(error, CATEGORIES_COPY.toasts.categorySaveFailed));
           return;
         }
 
         setCategories((current) => [...current, category]);
         setSelectedCategoryId(category.id);
-        toast.success(CATEGORIES_COPY.toasts.categoryAdded);
+        showSuccessToast(CATEGORIES_COPY.toasts.categoryAdded);
         resetAddModal();
         return;
       }
@@ -175,13 +175,13 @@ const useAdminCategories = () => {
       setIsSaving(false);
 
       if (error || !subcategory) {
-        toast.error(getErrorMessage(error, CATEGORIES_COPY.toasts.subcategorySaveFailed));
+        showWarningToast(getErrorMessage(error, CATEGORIES_COPY.toasts.subcategorySaveFailed));
         return;
       }
 
       setSubcategories((current) => [...current, subcategory]);
       setSelectedCategoryId(draftCategoryId);
-      toast.success(CATEGORIES_COPY.toasts.subcategoryAdded);
+      showSuccessToast(CATEGORIES_COPY.toasts.subcategoryAdded);
       resetAddModal();
     },
     [
@@ -200,7 +200,7 @@ const useAdminCategories = () => {
       const { error } = await deleteAdminCategory(categoryId);
 
       if (error) {
-        toast.error(getErrorMessage(error, CATEGORIES_COPY.toasts.categoryDeleteFailed));
+        showWarningToast(getErrorMessage(error, CATEGORIES_COPY.toasts.categoryDeleteFailed));
         return;
       }
 
@@ -212,7 +212,7 @@ const useAdminCategories = () => {
         return nextCategories;
       });
       setSubcategories((current) => removeSubcategoriesByCategoryId(current, categoryId));
-      toast.success(CATEGORIES_COPY.toasts.categoryDeleted);
+      showSuccessToast(CATEGORIES_COPY.toasts.categoryDeleted);
     },
     [],
   );
@@ -222,19 +222,19 @@ const useAdminCategories = () => {
       const item = subcategories.find((subcategory) => subcategory.id === subcategoryId);
 
       if (!item?.categoryId) {
-        toast.error(CATEGORIES_COPY.toasts.subcategoryDeleteFailed);
+        showWarningToast(CATEGORIES_COPY.toasts.subcategoryDeleteFailed);
         return;
       }
 
       const { error } = await deleteAdminSubcategory(item.categoryId, subcategoryId);
 
       if (error) {
-        toast.error(getErrorMessage(error, CATEGORIES_COPY.toasts.subcategoryDeleteFailed));
+        showWarningToast(getErrorMessage(error, CATEGORIES_COPY.toasts.subcategoryDeleteFailed));
         return;
       }
 
       setSubcategories((current) => removeItemById(current, subcategoryId));
-      toast.success(CATEGORIES_COPY.toasts.subcategoryDeleted);
+      showSuccessToast(CATEGORIES_COPY.toasts.subcategoryDeleted);
     },
     [subcategories],
   );

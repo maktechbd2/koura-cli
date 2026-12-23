@@ -13,7 +13,9 @@ function App() {
       <ErrorBoundary>
         <RouterProvider router={router} />
         <Toaster
+          toasterId={TOAST_CONFIG.TOASTER_ID}
           position={TOAST_CONFIG.POSITION}
+          containerStyle={{ top: 122, right: 10 }}
           toastOptions={{ duration: TOAST_CONFIG.DURATION }}
         />
       </ErrorBoundary>

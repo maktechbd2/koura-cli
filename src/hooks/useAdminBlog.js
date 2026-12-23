@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { buildAdminBlogEditRoute, buildAdminBlogNewRoute } from '../config';
 import { ADMIN_BLOG_COPY } from '../components/admin/blog/blogCopy';
 import { ADMIN_BLOG_PAGE_SIZE } from '../components/admin/blog/blogData';
@@ -13,6 +12,7 @@ import {
   shouldShowBlogPagination,
 } from '../components/admin/blog/blogUtils';
 import { deleteAdminBlog, fetchAdminBlogs } from '../services/adminBlogs';
+import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const useAdminBlog = () => {
   const navigate = useNavigate();
@@ -41,7 +41,7 @@ const useAdminBlog = () => {
       if (result.error) {
         setPosts([]);
         setTotalPosts(0);
-        toast.error(
+        showWarningToast(
           result.error?.data?.message ??
             result.error?.message ??
             ADMIN_BLOG_COPY.toasts.loadFailed,
@@ -132,7 +132,7 @@ const useAdminBlog = () => {
     setIsDeleting(false);
 
     if (!success || error) {
-      toast.error(
+      showWarningToast(
         error?.data?.message ??
           error?.message ??
           ADMIN_BLOG_COPY.toasts.deleteFailed,
@@ -145,7 +145,7 @@ const useAdminBlog = () => {
     const nextTotal = Math.max(0, totalPosts - 1);
 
     setPendingDeletePostId(null);
-    toast.success(ADMIN_BLOG_COPY.toasts.deleted);
+    showSuccessToast(ADMIN_BLOG_COPY.toasts.deleted);
 
     if (remainingOnPage === 0 && currentPage > 1) {
       setCurrentPage((page) => Math.max(1, page - 1));
