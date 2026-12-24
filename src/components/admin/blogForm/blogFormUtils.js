@@ -1,4 +1,3 @@
-import { ADMIN_BLOG_SEED } from '../blog/blogData';
 import { ADMIN_BLOG_FORM_COPY } from './blogFormCopy';
 import {
   ADMIN_BLOG_FORM_BANNER_MAX_FILES,
@@ -20,9 +19,6 @@ export const getAdminBlogFormSeo = (mode) =>
   mode === ADMIN_BLOG_FORM_MODE.EDIT
     ? ADMIN_BLOG_FORM_COPY.seo.edit
     : ADMIN_BLOG_FORM_COPY.seo.create;
-
-export const getAdminBlogFormPostById = (blogId) =>
-  ADMIN_BLOG_SEED.find((post) => post.id === blogId) ?? null;
 
 export const createBlogFormValues = (post) => {
   if (!post) {

@@ -175,26 +175,91 @@ export const mapApiServiceToDetails = (service) => {
   };
 };
 
-export const fetchAdminServices = async ({ page = 1, limit = 8 } = {}) => {
+const adminServicesCache = new Map();
+
+const adminServicesCacheKey = ({
+  page = 1,
+  limit = 8,
+  categoryId = '',
+  subCategoryId = '',
+} = {}) => `${page}:${limit}:${categoryId || ''}:${subCategoryId || ''}`;
+
+export const readAdminServicesCache = ({
+  page = 1,
+  limit = 8,
+  categoryId = '',
+  subCategoryId = '',
+} = {}) =>
+  adminServicesCache.get(
+    adminServicesCacheKey({ page, limit, categoryId, subCategoryId }),
+  ) ?? null;
+
+export const removeAdminServiceFromCache = (serviceId) => {
+  if (!serviceId) {
+    return;
+  }
+
+  adminServicesCache.forEach((cached, key) => {
+    const nextServices = cached.services.filter((service) => service.id !== serviceId);
+    const removedCount = cached.services.length - nextServices.length;
+
+    adminServicesCache.set(key, {
+      ...cached,
+      services: nextServices,
+      total: Math.max(0, cached.total - removedCount),
+    });
+  });
+};
+
+export const fetchAdminServices = async ({
+  page = 1,
+  limit = 8,
+  categoryId = '',
+  subCategoryId = '',
+} = {}) => {
+  const params = { page, limit };
+
+  if (categoryId) {
+    params.categoryId = categoryId;
+  }
+
+  if (subCategoryId) {
+    params.subCategoryId = subCategoryId;
+  }
+
   const { data, error } = await httpMethods.get(API_ENDPOINTS.SERVICES.LIST, {
-    params: { page, limit },
+    params,
   });
 
   if (error) {
-    return { services: [], total: 0, page, limit, error };
+    return { services: [], total: 0, page, limit, categoryId, subCategoryId, error };
   }
 
   const services = (Array.isArray(data?.services) ? data.services : [])
     .map(mapApiServiceToCard)
     .filter(Boolean);
 
-  return {
+  const result = {
     services,
     total: Number(data?.total) || services.length,
     page: Number(data?.page) || page,
     limit: Number(data?.limit) || limit,
+    categoryId,
+    subCategoryId,
     error: null,
   };
+
+  adminServicesCache.set(
+    adminServicesCacheKey({
+      page: result.page,
+      limit: result.limit,
+      categoryId,
+      subCategoryId,
+    }),
+    result,
+  );
+
+  return result;
 };
 
 export const fetchAdminServiceById = async (serviceId) => {

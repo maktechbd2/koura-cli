@@ -25,7 +25,7 @@ export const ADMIN_BLOG_FORM_COPY = {
     bannerImage: 'Banner Image',
   },
   placeholders: {
-    title: 'e.g. 5 Signs Your Home Needs a Plumbing Repair',
+    title: 'Enter blog title',
     shortDescription:
       'Write a short summary readers will see on the blog card (1-2 sentences).',
     longDescription:

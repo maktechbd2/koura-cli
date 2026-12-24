@@ -17,6 +17,7 @@ const ServicesView = ({
   onEditService,
   onDeleteService,
   pagination,
+  isLoading = false,
 }) => (
   <div className={SERVICES_PAGE_CLASS}>
     <ServicesHeader
@@ -34,12 +35,18 @@ const ServicesView = ({
       onSubcategoryFilterChange={onSubcategoryFilterChange}
       onAddNewService={onAddNewService}
     />
-    <ServicesGrid
-      copy={copy}
-      services={services}
-      onEditService={onEditService}
-      onDeleteService={onDeleteService}
-    />
+    {isLoading && services.length === 0 ? (
+      <p className="rounded-2xl bg-white px-4 py-10 text-center text-sm text-[#6b7280] min-[426px]:text-base">
+        {copy.loading}
+      </p>
+    ) : (
+      <ServicesGrid
+        copy={copy}
+        services={services}
+        onEditService={onEditService}
+        onDeleteService={onDeleteService}
+      />
+    )}
     {pagination.isVisible ? <ServicesPagination copy={copy} {...pagination} /> : null}
   </div>
 );

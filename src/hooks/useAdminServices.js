@@ -15,33 +15,83 @@ import {
   deleteServiceById,
   filterServices,
   getPaginationItems,
-  getServicesSummary,
   getSubcategoryOptionsForCategory,
   getTotalPages,
   shouldShowServicesPagination,
 } from '../components/admin/services/servicesUtils';
-import { deleteAdminService, fetchAdminServices } from '../services/adminServices';
+import {
+  deleteAdminService,
+  fetchAdminCategories,
+  fetchAdminServices,
+  readAdminServicesCache,
+  removeAdminServiceFromCache,
+} from '../services/adminServices';
 import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const useAdminServices = () => {
   const navigate = useNavigate();
-  const [services, setServices] = useState([]);
-  const [totalServices, setTotalServices] = useState(0);
+  const initialPage = readAdminServicesCache({ page: 1, limit: SERVICES_PAGE_SIZE });
+  const [services, setServices] = useState(initialPage?.services ?? []);
+  const [totalServices, setTotalServices] = useState(initialPage?.total ?? 0);
   const [isDeleting, setIsDeleting] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState(SERVICES_ALL_FILTER_ID);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState(SERVICES_ALL_FILTER_ID);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialPage);
+  const [apiCategories, setApiCategories] = useState([]);
+
+  const selectedCategory = apiCategories.find(
+    (category) => category.label === selectedCategoryId,
+  );
+  const selectedSubcategory = selectedCategory?.subCategories?.find(
+    (subCategory) => subCategory.label === selectedSubcategoryId,
+  );
+  const categoryApiId =
+    selectedCategoryId === SERVICES_ALL_FILTER_ID ? '' : selectedCategory?.id || '';
+  const subCategoryApiId =
+    selectedSubcategoryId === SERVICES_ALL_FILTER_ID
+      ? ''
+      : selectedSubcategory?.id || '';
+  const filtersReady =
+    (selectedCategoryId === SERVICES_ALL_FILTER_ID || Boolean(categoryApiId)) &&
+    (selectedSubcategoryId === SERVICES_ALL_FILTER_ID || Boolean(subCategoryApiId));
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadCategories = async () => {
+      const result = await fetchAdminCategories();
+
+      if (!isActive || result.error) {
+        return;
+      }
+
+      setApiCategories(result.categories);
+    };
+
+    loadCategories();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let isActive = true;
 
     const loadServices = async () => {
+      if (!filtersReady) {
+        setIsLoading(true);
+        return;
+      }
+
       setIsLoading(true);
 
       const result = await fetchAdminServices({
         page: currentPage,
         limit: SERVICES_PAGE_SIZE,
+        categoryId: categoryApiId,
+        subCategoryId: subCategoryApiId,
       });
 
       if (!isActive) {
@@ -49,8 +99,18 @@ const useAdminServices = () => {
       }
 
       if (result.error) {
-        setServices([]);
-        setTotalServices(0);
+        const cached = readAdminServicesCache({
+          page: currentPage,
+          limit: SERVICES_PAGE_SIZE,
+          categoryId: categoryApiId,
+          subCategoryId: subCategoryApiId,
+        });
+
+        if (!cached) {
+          setServices([]);
+          setTotalServices(0);
+        }
+
         showWarningToast(
           result.error?.data?.message ??
             result.error?.message ??
@@ -70,22 +130,18 @@ const useAdminServices = () => {
     return () => {
       isActive = false;
     };
-  }, [currentPage]);
+  }, [categoryApiId, currentPage, filtersReady, subCategoryApiId]);
 
   const filteredServices = useMemo(
     () => filterServices(services, selectedCategoryId, selectedSubcategoryId),
     [selectedCategoryId, selectedSubcategoryId, services],
   );
 
-  const hasActiveFilters =
-    selectedCategoryId !== SERVICES_ALL_FILTER_ID ||
-    selectedSubcategoryId !== SERVICES_ALL_FILTER_ID;
-
-  const listTotal = hasActiveFilters ? filteredServices.length : totalServices;
+  const listTotal = totalServices;
 
   const totalPages = useMemo(
-    () => getTotalPages(hasActiveFilters ? filteredServices.length : totalServices, SERVICES_PAGE_SIZE),
-    [filteredServices.length, hasActiveFilters, totalServices],
+    () => getTotalPages(totalServices, SERVICES_PAGE_SIZE),
+    [totalServices],
   );
 
   const activePage = useMemo(
@@ -94,12 +150,12 @@ const useAdminServices = () => {
   );
 
   const summarySubtitle = useMemo(() => {
-    if (hasActiveFilters) {
-      return getServicesSummary(filteredServices).subtitle;
+    if (isLoading && services.length === 0 && totalServices === 0) {
+      return SERVICES_COPY.loading;
     }
 
     return `${totalServices} services`;
-  }, [filteredServices, hasActiveFilters, totalServices]);
+  }, [isLoading, services.length, totalServices]);
 
   const subcategoryOptions = useMemo(
     () => getSubcategoryOptionsForCategory(selectedCategoryId),
@@ -167,6 +223,7 @@ const useAdminServices = () => {
       const remainingOnPage = services.filter((service) => service.id !== serviceId).length;
       const nextTotal = Math.max(0, totalServices - 1);
 
+      removeAdminServiceFromCache(serviceId);
       showSuccessToast(SERVICES_COPY.toasts.deleteService);
 
       if (remainingOnPage === 0 && currentPage > 1) {

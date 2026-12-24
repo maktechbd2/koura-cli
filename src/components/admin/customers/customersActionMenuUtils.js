@@ -1,7 +1,7 @@
 export const CUSTOMERS_ACTION_MENU_WIDTH_PX = 193;
 export const CUSTOMERS_ACTION_MENU_OFFSET_PX = 8;
 export const CUSTOMERS_ACTION_MENU_VIEWPORT_PADDING_PX = 12;
-export const CUSTOMERS_ACTION_MENU_ESTIMATED_HEIGHT_PX = 120;
+export const CUSTOMERS_ACTION_MENU_ESTIMATED_HEIGHT_PX = 152;
 
 export const getActionMenuPosition = (
   anchorRect,

@@ -15,6 +15,7 @@ export const SERVICES_COPY = {
     ellipsis: '...',
     pageLabel: (page) => `Go to page ${page}`,
   },
+  loading: 'Loading services...',
   emptyResults: 'No services found for these filters.',
   toasts: {
     deleteService: 'Service deleted.',

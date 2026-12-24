@@ -81,12 +81,17 @@ export const applyVariantPricesToPackages = (packages, selectedVariant) => {
   return packages.map((servicePackage) => {
     if (
       servicePackage.id === SERVICE_PACKAGES.STANDARD &&
-      standardPrice != null
+      standardPrice != null &&
+      standardPrice > 0
     ) {
       return { ...servicePackage, price: standardPrice };
     }
 
-    if (servicePackage.id === SERVICE_PACKAGES.PREMIUM && premiumPrice != null) {
+    if (
+      servicePackage.id === SERVICE_PACKAGES.PREMIUM &&
+      premiumPrice != null &&
+      premiumPrice > 0
+    ) {
       return { ...servicePackage, price: premiumPrice };
     }
 

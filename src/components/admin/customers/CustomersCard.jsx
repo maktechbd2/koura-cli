@@ -30,6 +30,7 @@ const CustomersCard = ({
   onCloseActionMenu,
   onSeeDetails,
   onStatusChange,
+  onDelete,
 }) => (
   <article
     data-testid={`customers-card-${customer.id}`}
@@ -51,6 +52,7 @@ const CustomersCard = ({
         onClose={onCloseActionMenu}
         onSeeDetails={onSeeDetails}
         onStatusChange={onStatusChange}
+        onDelete={onDelete}
       />
     </div>
 

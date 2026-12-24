@@ -48,6 +48,7 @@ const TopRatedServicesView = memo(
   ({
     copy = TOP_RATED_SERVICES_CONTENT,
     services,
+    isLoading = false,
     pageIndex,
     pageCount,
     onAddService,
@@ -57,11 +58,15 @@ const TopRatedServicesView = memo(
   }) => (
     <section aria-label={copy.title}>
       <TopRatedServicesHeader copy={copy} />
-      <TopRatedServicesGrid
-        services={services}
-        emptyState={copy.noResults}
-        onAddService={onAddService}
-      />
+      {isLoading ? (
+        <p className={TOP_RATED_EMPTY_CLASS}>{copy.loading}</p>
+      ) : (
+        <TopRatedServicesGrid
+          services={services}
+          emptyState={copy.noResults}
+          onAddService={onAddService}
+        />
+      )}
       {pageCount > 1 ? (
         <div className={TOP_RATED_PAGINATION_WRAP_CLASS}>
           <TopRatedServicesPagination

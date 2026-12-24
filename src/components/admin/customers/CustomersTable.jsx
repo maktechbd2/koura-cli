@@ -28,6 +28,7 @@ const CustomersTable = ({
   onCloseActionMenu,
   onSeeDetails,
   onStatusChange,
+  onDelete,
 }) => {
   const isCompactLayout = useCustomersCompactLayout();
 
@@ -46,6 +47,7 @@ const CustomersTable = ({
           onCloseActionMenu={onCloseActionMenu}
           onSeeDetails={onSeeDetails}
           onStatusChange={onStatusChange}
+          onDelete={onDelete}
         />
       ) : (
         <div data-testid="customers-table-scroll" className={CUSTOMERS_TABLE_SCROLL_CLASS}>
@@ -82,6 +84,7 @@ const CustomersTable = ({
                     onCloseActionMenu={onCloseActionMenu}
                     onSeeDetails={onSeeDetails}
                     onStatusChange={onStatusChange}
+                    onDelete={onDelete}
                   />
                 ))
               )}

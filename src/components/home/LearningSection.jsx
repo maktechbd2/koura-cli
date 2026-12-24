@@ -2,9 +2,9 @@ import React, { memo } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import useGsapReveal from '../../hooks/useGsapReveal';
 import usePagination from '../../hooks/usePagination';
+import usePublicBlogs from '../../hooks/usePublicBlogs';
 import ArticleCard from './ArticleCard';
 import { LANDING_CONTENT } from './landingContent';
-import { ARTICLE_ITEMS } from './landingData';
 import './learningEditorial.css';
 
 const ARTICLES_PER_PAGE = 6;
@@ -14,6 +14,7 @@ const NAVIGATION_BUTTON_CLASS =
   'flex size-7 cursor-pointer items-center justify-center rounded-full border border-brand-orange text-brand-orange transition-all duration-200 hover:scale-110 hover:bg-brand-orange hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100';
 
 const LearningSection = memo(() => {
+  const { posts, isLoading } = usePublicBlogs();
   const {
     visibleItems,
     pageIndex,
@@ -22,7 +23,8 @@ const LearningSection = memo(() => {
     canShowNext,
     showPreviousPage,
     showNextPage,
-  } = usePagination(ARTICLE_ITEMS, ARTICLES_PER_PAGE);
+  } = usePagination(posts, ARTICLES_PER_PAGE);
+  const pageCount = Math.max(1, Math.ceil(posts.length / ARTICLES_PER_PAGE));
 
   const gridRef = useGsapReveal({
     selector: ARTICLE_SELECTOR,
@@ -46,7 +48,7 @@ const LearningSection = memo(() => {
               {String(pageIndex + 1).padStart(2, '0')}
               <span>
                 {' '}
-                / {String(Math.ceil(ARTICLE_ITEMS.length / ARTICLES_PER_PAGE)).padStart(2, '0')}
+                / {String(pageCount).padStart(2, '0')}
               </span>
             </span>
             <button
@@ -70,14 +72,25 @@ const LearningSection = memo(() => {
           </div>
         </div>
 
-        <div
-          ref={gridRef}
-          className="learning-grid mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-3"
-        >
-          {visibleItems.map((article) => (
-            <ArticleCard key={article.id} article={article} editorial />
-          ))}
-        </div>
+        {isLoading ? (
+          <p className="mt-8 text-sm text-brand-ink/70">{LANDING_CONTENT.learn.loading}</p>
+        ) : posts.length === 0 ? (
+          <p className="mt-8 text-sm text-brand-ink/70">{LANDING_CONTENT.learn.empty}</p>
+        ) : (
+          <div
+            ref={gridRef}
+            className="learning-grid mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-3"
+          >
+            {visibleItems.map((article) => (
+              <ArticleCard
+                key={article.id}
+                article={article}
+                readingMeta={article.readTimeLabel}
+                editorial
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

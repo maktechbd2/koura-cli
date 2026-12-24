@@ -1,6 +1,3 @@
-import { ARTICLE_ITEMS } from '../../home/landingData';
-import { formatReadMinutesLabel } from './blogUtils';
-
 export const ADMIN_BLOG_VIEWPORT = {
   MOBILE_S: 320,
   MOBILE_M: 375,
@@ -83,9 +80,3 @@ export {
   ADMIN_PAGINATION_PAGE_ACTIVE_CLASS as ADMIN_BLOG_PAGINATION_PAGE_ACTIVE_CLASS,
   ADMIN_PAGINATION_ELLIPSIS_CLASS as ADMIN_BLOG_PAGINATION_ELLIPSIS_CLASS,
 } from '../shared/adminPaginationData';
-
-export const ADMIN_BLOG_SEED = ARTICLE_ITEMS.map((article) => ({
-  ...article,
-  readMinutes: ADMIN_BLOG_DEFAULT_READ_MINUTES,
-  readTimeLabel: formatReadMinutesLabel(ADMIN_BLOG_DEFAULT_READ_MINUTES),
-}));

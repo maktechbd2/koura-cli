@@ -9,6 +9,7 @@ const CustomersCards = ({
   onCloseActionMenu,
   onSeeDetails,
   onStatusChange,
+  onDelete,
 }) => {
   if (customers.length === 0) {
     return (
@@ -30,6 +31,7 @@ const CustomersCards = ({
           onCloseActionMenu={onCloseActionMenu}
           onSeeDetails={onSeeDetails}
           onStatusChange={onStatusChange}
+          onDelete={onDelete}
         />
       ))}
     </div>

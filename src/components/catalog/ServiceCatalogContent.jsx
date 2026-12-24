@@ -4,7 +4,7 @@ import { ChevronRight, SlidersHorizontal, X, SearchX } from 'lucide-react';
 import { ROUTES } from '../../config';
 import useAddService from '../../hooks/useAddService';
 import useLandingSearch from '../../hooks/useLandingSearch';
-import usePostedCatalogServices from '../../hooks/usePostedCatalogServices';
+import usePublicServices from '../../hooks/usePublicServices';
 import useScrollToTop from '../../hooks/useScrollToTop';
 import useServiceCatalog from '../../hooks/useServiceCatalog';
 import LandingFooter from '../home/LandingFooter';
@@ -12,7 +12,7 @@ import LandingHeader from '../home/LandingHeader';
 import { CATEGORY_ITEMS } from '../home/landingData';
 import CatalogSidebar from './CatalogSidebar';
 import CatalogPromotion from './CatalogPromotion';
-import { resolveCatalogPathForSeedServices } from './catalogRegistry';
+import { CATALOG_COLLECTIONS, resolveCatalogPathForSeedServices } from './catalogRegistry';
 import ServiceCatalogGrid from './ServiceCatalogGrid';
 import ServiceCatalogPagination from './ServiceCatalogPagination';
 import '../home/homeMarketplace.css';
@@ -22,7 +22,12 @@ const ServiceCatalogContent = memo(
   ({ services, categories, priceRanges, allCategory, pageSize, content }) => {
     useScrollToTop();
     const [filtersOpen, setFiltersOpen] = useState(false);
-    const servicesWithPosted = usePostedCatalogServices(services);
+    const catalogPath = resolveCatalogPathForSeedServices(services);
+    const catalogTitle =
+      CATALOG_COLLECTIONS.find((collection) => collection.path === catalogPath)?.title ??
+      '';
+    const { services: apiServices, isLoading } = usePublicServices(catalogTitle);
+    const servicesWithPosted = apiServices;
     const {
       filteredServices,
       searchValue,
@@ -218,7 +223,11 @@ const ServiceCatalogContent = memo(
                   </button>
                 </div>
               ) : null}
-              {catalog.resultCount ? (
+              {isLoading ? (
+                <p className="rounded-2xl bg-gray-50 p-10 text-center text-gray-500">
+                  Loading services...
+                </p>
+              ) : catalog.resultCount ? (
                 <ServiceCatalogGrid
                   services={catalog.visibleServices}
                   emptyState={content.emptyState}

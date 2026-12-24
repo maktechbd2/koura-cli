@@ -16,6 +16,7 @@ const CustomersActionMenu = ({
   menuPosition,
   onSeeDetails,
   onStatusChange,
+  onDelete,
 }) => {
   if (!menuPosition) {
     return null;
@@ -52,6 +53,14 @@ const CustomersActionMenu = ({
             {CUSTOMERS_STATUS_STYLES[statusId].label}
           </button>
         ))}
+        <button
+          type="button"
+          role="menuitem"
+          className={CUSTOMERS_ACTION_MENU_ITEM_CLASS}
+          onClick={onDelete}
+        >
+          {copy.actionMenu.delete}
+        </button>
       </div>
     </div>,
     document.body,
@@ -66,6 +75,7 @@ const CustomersRowActions = ({
   onClose,
   onSeeDetails,
   onStatusChange,
+  onDelete,
 }) => {
   const { anchorRef, menuRef, menuPosition } = useCustomersActionMenu({
     isOpen,
@@ -92,6 +102,7 @@ const CustomersRowActions = ({
           menuPosition={menuPosition}
           onSeeDetails={() => onSeeDetails(customerId)}
           onStatusChange={(statusId) => onStatusChange(customerId, statusId)}
+          onDelete={() => onDelete(customerId)}
         />
       ) : null}
     </div>

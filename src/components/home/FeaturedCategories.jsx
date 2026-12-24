@@ -1,6 +1,7 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import CategoryCard from './CategoryCard';
 import useCarousel from '../../hooks/useCarousel';
+import usePublicServices from '../../hooks/usePublicServices';
 import { LANDING_CONTENT } from './landingContent';
 import { CATEGORY_ITEMS } from './landingData';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -12,6 +13,23 @@ const FeaturedCategories = memo(() => {
   const { trackRef, canScrollPrev, canScrollNext, scrollToPrev, scrollToNext } = useCarousel({
     loop: true,
   });
+  const { services, isLoading } = usePublicServices();
+  const servicesByCategory = useMemo(() => {
+    const grouped = new Map();
+
+    services.forEach((service) => {
+      const categoryTitle = service.catalogTitle;
+      if (!categoryTitle) {
+        return;
+      }
+
+      const current = grouped.get(categoryTitle) ?? [];
+      current.push(service);
+      grouped.set(categoryTitle, current);
+    });
+
+    return grouped;
+  }, [services]);
 
   return (
     <section
@@ -52,6 +70,8 @@ const FeaturedCategories = memo(() => {
             <div key={category.id} className="home-category-slide shrink-0 snap-start">
               <CategoryCard
                 category={category}
+                services={servicesByCategory.get(category.title) ?? []}
+                isLoading={isLoading}
                 loading={index < EAGER_CARD_COUNT ? 'eager' : 'lazy'}
               />
             </div>

@@ -18,6 +18,7 @@ const CustomersTableRow = ({
   onCloseActionMenu,
   onSeeDetails,
   onStatusChange,
+  onDelete,
 }) => (
   <tr className={CUSTOMERS_TABLE_ROW_CLASS}>
     <td className={CUSTOMERS_TABLE_CELL_CLASS} title={customer.id}>
@@ -41,6 +42,7 @@ const CustomersTableRow = ({
         onClose={onCloseActionMenu}
         onSeeDetails={onSeeDetails}
         onStatusChange={onStatusChange}
+        onDelete={onDelete}
       />
     </td>
   </tr>

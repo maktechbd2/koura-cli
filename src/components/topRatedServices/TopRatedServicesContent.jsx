@@ -1,7 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import useAddService from '../../hooks/useAddService';
 import useLandingSearch from '../../hooks/useLandingSearch';
-import usePostedCatalogServices from '../../hooks/usePostedCatalogServices';
+import usePublicServices from '../../hooks/usePublicServices';
 import useScrollToTop from '../../hooks/useScrollToTop';
 import useTopRatedServices from '../../hooks/useTopRatedServices';
 import LandingFooter from '../home/LandingFooter';
@@ -9,7 +9,6 @@ import LandingHeader from '../home/LandingHeader';
 import TopRatedServicesView from './TopRatedServicesView';
 import { TOP_RATED_SERVICES_CONTENT } from './topRatedServicesCopy';
 import {
-  buildTopRatedServices,
   TOP_RATED_MAIN_CLASS,
   TOP_RATED_PAGE_CLASS,
   TOP_RATED_PAGE_SIZE,
@@ -17,9 +16,13 @@ import {
 
 const TopRatedServicesContent = memo(() => {
   useScrollToTop();
-  const catalogServices = usePostedCatalogServices();
+  const { services: catalogServices, isLoading } = usePublicServices();
   const topRatedServices = useMemo(
-    () => buildTopRatedServices(catalogServices),
+    () =>
+      [...catalogServices].sort(
+        (left, right) =>
+          (Number.parseFloat(right.rating) || 0) - (Number.parseFloat(left.rating) || 0),
+      ),
     [catalogServices],
   );
 
@@ -38,6 +41,7 @@ const TopRatedServicesContent = memo(() => {
       <main className={TOP_RATED_MAIN_CLASS}>
         <TopRatedServicesView
           copy={TOP_RATED_SERVICES_CONTENT}
+          isLoading={isLoading}
           services={catalog.visibleServices}
           pageIndex={catalog.pageIndex}
           pageCount={catalog.pageCount}

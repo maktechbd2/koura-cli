@@ -30,8 +30,9 @@ export const LANDING_CONTENT = {
   },
   categories: {
     sectionLabel: 'Featured Services Categories',
-    rating: '4.9 (184K+)',
-    price: 'From $158',
+    loading: 'Loading services...',
+    empty: 'No services yet.',
+    priceUnavailable: 'Price on request',
     previousLabel: 'Show previous categories',
     nextLabel: 'Show next categories',
   },
@@ -39,6 +40,7 @@ export const LANDING_CONTENT = {
     title: 'Top-rated services',
     subtitle: 'Most-booked this month, all with verified reviews',
     noResults: 'No services match your search.',
+    loading: 'Loading services...',
     add: 'Add',
   },
   overview: {
@@ -61,6 +63,8 @@ export const LANDING_CONTENT = {
     readingMeta: '10 Minutes',
     previousLabel: 'Show previous articles',
     nextLabel: 'Show next articles',
+    loading: 'Loading articles...',
+    empty: 'No articles yet.',
   },
   footer: {
     description:

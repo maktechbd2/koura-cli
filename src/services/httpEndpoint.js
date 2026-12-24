@@ -21,6 +21,7 @@ export const API_ENDPOINTS = {
     LIST: "/api/users",
     BY_ID: (id) => `/api/users/${id}`,
     STATUS: (id) => `/api/users/${id}/status`,
+    DELETE: (id) => `/api/users/${id}`,
   },
 
   SETTINGS: {

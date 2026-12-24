@@ -95,3 +95,17 @@ export const updateAdminCustomerStatus = async (userId, statusId) => {
     error: null,
   };
 };
+
+export const deleteAdminCustomer = async (userId) => {
+  if (!userId) {
+    return { error: { message: 'Missing user id' } };
+  }
+
+  const { error } = await httpMethods.delete(API_ENDPOINTS.USERS.DELETE(userId));
+
+  if (error) {
+    return { error };
+  }
+
+  return { error: null };
+};

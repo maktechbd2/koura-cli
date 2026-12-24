@@ -15,6 +15,7 @@ import {
   updateCustomerStatus,
 } from '../components/admin/customers/customersUtils';
 import {
+  deleteAdminCustomer,
   fetchAdminCustomerById,
   fetchAdminCustomers,
   updateAdminCustomerStatus,
@@ -32,8 +33,10 @@ const useAdminCustomers = () => {
   const [openActionMenuId, setOpenActionMenuId] = useState(null);
   const [customerDetails, setCustomerDetails] = useState(null);
   const [suspendCustomerId, setSuspendCustomerId] = useState(null);
+  const [deleteCustomer, setDeleteCustomer] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -171,6 +174,53 @@ const useAdminCustomers = () => {
     setSuspendCustomerId(null);
   }, [isUpdatingStatus]);
 
+  const handleDeleteRequest = useCallback(
+    (customerId) => {
+      setOpenActionMenuId(null);
+      const customer = customers.find((item) => item.id === customerId) || null;
+      setDeleteCustomer(customer);
+    },
+    [customers],
+  );
+
+  const handleCloseDelete = useCallback(() => {
+    if (isDeleting) {
+      return;
+    }
+
+    setDeleteCustomer(null);
+  }, [isDeleting]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deleteCustomer?.id || isDeleting) {
+      return;
+    }
+
+    setIsDeleting(true);
+
+    const { error } = await deleteAdminCustomer(deleteCustomer.id);
+
+    setIsDeleting(false);
+
+    if (error) {
+      showWarningToast(
+        error?.data?.message ?? error?.message ?? CUSTOMERS_COPY.toasts.deleteFailed,
+      );
+      return;
+    }
+
+    setCustomers((currentCustomers) =>
+      currentCustomers.filter((customer) => customer.id !== deleteCustomer.id),
+    );
+    setTotalCustomers((currentTotal) => Math.max(0, currentTotal - 1));
+    setDeleteCustomer(null);
+    showSuccessToast(CUSTOMERS_COPY.toasts.deleted);
+
+    if (customers.length === 1 && currentPage > 1) {
+      setCurrentPage((page) => page - 1);
+    }
+  }, [currentPage, customers.length, deleteCustomer, isDeleting]);
+
   const handleConfirmSuspend = useCallback(
     async (reason) => {
       if (!suspendCustomerId || isUpdatingStatus) {
@@ -217,9 +267,14 @@ const useAdminCustomers = () => {
     onCloseDetails: handleCloseDetails,
     customerDetails,
     onStatusChange: handleStatusChange,
+    onDelete: handleDeleteRequest,
     isSuspendModalOpen: Boolean(suspendCustomerId),
     onCloseSuspend: handleCloseSuspend,
     onConfirmSuspend: handleConfirmSuspend,
+    deleteCustomer,
+    isDeleting,
+    onCloseDelete: handleCloseDelete,
+    onConfirmDelete: handleConfirmDelete,
     isLoading,
     isUpdatingStatus,
   };

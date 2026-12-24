@@ -16,6 +16,7 @@ export const CUSTOMERS_COPY = {
     seeDetails: 'See Details',
     active: 'Active',
     suspend: 'Suspend',
+    delete: 'Delete',
   },
   pagination: {
     previous: 'Previous',
@@ -28,5 +29,7 @@ export const CUSTOMERS_COPY = {
     statusFailed: 'Failed to update customer status.',
     loadFailed: 'Failed to load customers.',
     detailsFailed: 'Failed to load customer details.',
+    deleted: 'Customer deleted.',
+    deleteFailed: 'Failed to delete customer.',
   },
 };

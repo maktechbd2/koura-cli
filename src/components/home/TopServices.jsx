@@ -7,7 +7,7 @@ import { addToCart } from '../../store/slices/cartSlice';
 import { LANDING_CONTENT } from './landingContent';
 import ServiceCard from './ServiceCard';
 
-const TopServices = memo(({ services }) => {
+const TopServices = memo(({ services, isLoading = false }) => {
   const dispatch = useDispatch();
 
   const handleAddService = useCallback(
@@ -46,7 +46,11 @@ const TopServices = memo(({ services }) => {
           </Link>
         </div>
 
-        {services.length > 0 ? (
+        {isLoading ? (
+          <p className="mt-10 rounded-xl bg-white p-8 text-center text-gray-500">
+            {LANDING_CONTENT.services.loading}
+          </p>
+        ) : services.length > 0 ? (
           <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {services.map((service) => (
               <ServiceCard
