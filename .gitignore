@@ -2,3 +2,4 @@ node_modules
 dist
 
 # Environment files (contain secrets — never commit)
+config.bat
