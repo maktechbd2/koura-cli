@@ -17,7 +17,7 @@ export const LANDING_CHAT_MESSAGES_CLASS =
   'scrollbar-landing-chat flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-y-contain px-4 py-4 sm:px-6';
 export const LANDING_CHAT_COMPOSER_WRAP_CLASS =
   'shrink-0 border-t border-[#e8eaed] px-4 py-5 sm:px-6';
-export const LANDING_CHAT_COMPOSER_ROW_CLASS = 'flex items-center gap-2';
+export const LANDING_CHAT_COMPOSER_ROW_CLASS = 'flex items-end gap-2';
 export const LANDING_CHAT_INPUT_CLASS =
   'h-[42px] min-w-0 flex-1 rounded border border-[#fad28f] px-3 py-2 text-sm text-[#3c3e45] placeholder:text-[#fad28f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#fbc86a]';
 export const LANDING_CHAT_SEND_BUTTON_CLASS =

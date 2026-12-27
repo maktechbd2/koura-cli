@@ -18,11 +18,12 @@ import {
 const ReviewsDeleteModal = ({
   copy = REVIEWS_COPY,
   reviewerName,
+  isDeleting = false,
   onClose,
   onConfirm,
 }) => {
   const handleOverlayClick = (event) => {
-    if (event.target === event.currentTarget) {
+    if (!isDeleting && event.target === event.currentTarget) {
       onClose();
     }
   };
@@ -60,17 +61,19 @@ const ReviewsDeleteModal = ({
           <div className={REVIEWS_DELETE_ACTIONS_CLASS}>
             <button
               type="button"
-              className={REVIEWS_DELETE_CANCEL_CLASS}
+              disabled={isDeleting}
+              className={`${REVIEWS_DELETE_CANCEL_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
               onClick={onClose}
             >
               {copy.deleteModal.cancel}
             </button>
             <button
               type="button"
-              className={REVIEWS_DELETE_CONFIRM_CLASS}
+              disabled={isDeleting}
+              className={`${REVIEWS_DELETE_CONFIRM_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
               onClick={onConfirm}
             >
-              {copy.deleteModal.confirm}
+              {isDeleting ? copy.deleteModal.deleting : copy.deleteModal.confirm}
             </button>
           </div>
         </div>

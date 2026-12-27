@@ -8,6 +8,7 @@ import CustomersTable from './CustomersTable';
 const CustomersView = ({
   copy,
   customers,
+  isLoading,
   summarySubtitle,
   statusOptions,
   selectedStatusId,
@@ -41,6 +42,7 @@ const CustomersView = ({
     <CustomersTable
       copy={copy}
       customers={customers}
+      isLoading={isLoading}
       openActionMenuId={openActionMenuId}
       pagination={pagination}
       onToggleActionMenu={onToggleActionMenu}

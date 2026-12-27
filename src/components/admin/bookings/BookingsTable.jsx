@@ -17,9 +17,12 @@ import BookingsPagination from './BookingsPagination';
 import BookingsTableRow from './BookingsTableRow';
 import useBookingsCompactLayout from './useBookingsCompactLayout';
 
+const BOOKINGS_SKELETON_ROWS = [0, 1, 2, 3, 4];
+
 const BookingsTable = ({
   copy,
   bookings,
+  isLoading,
   openActionMenuId,
   pagination,
   onToggleActionMenu,
@@ -40,6 +43,7 @@ const BookingsTable = ({
         <BookingsCards
           copy={copy}
           bookings={bookings}
+          isLoading={isLoading}
           openActionMenuId={openActionMenuId}
           onToggleActionMenu={onToggleActionMenu}
           onCloseActionMenu={onCloseActionMenu}
@@ -81,7 +85,17 @@ const BookingsTable = ({
               </tr>
             </thead>
             <tbody>
-              {bookings.length === 0 ? (
+              {isLoading ? (
+                BOOKINGS_SKELETON_ROWS.map((rowIndex) => (
+                  <tr key={rowIndex} className="border-b border-[#e4e4e4]" aria-hidden="true">
+                    {BOOKINGS_TABLE_COLUMN_WIDTHS.map((_, colIndex) => (
+                      <td key={colIndex} className="px-2 py-5 min-[768px]:py-6">
+                        <div className="h-4 w-3/4 animate-pulse rounded bg-[#eef2f6]" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : bookings.length === 0 ? (
                 <tr>
                   <td colSpan={BOOKINGS_TABLE_COLUMN_COUNT} className={BOOKINGS_EMPTY_ROW_CLASS}>
                     {copy.emptyResults}

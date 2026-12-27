@@ -114,6 +114,11 @@
   font-weight: 700;
   color: #263b40;
 }
+.account-settings-grid input:disabled {
+  cursor: not-allowed;
+  background: #f3f5f3;
+  color: #77878f;
+}
 .account-settings-grid input:not([type='file']) {
   height: 44px;
   min-width: 0;

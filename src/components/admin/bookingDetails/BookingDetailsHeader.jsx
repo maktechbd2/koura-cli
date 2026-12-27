@@ -13,7 +13,10 @@ import {
 import { shouldShowChatWithCustomer } from './bookingDetailsUtils';
 
 const BookingDetailsHeader = ({ copy, booking, onChatWithCustomer }) => {
-  const showChatWithCustomer = shouldShowChatWithCustomer(booking.preferredContact);
+  const showChatWithCustomer = shouldShowChatWithCustomer(
+    booking.preferredContact,
+    booking.materialRequired,
+  );
 
   return (
     <div className="flex flex-col gap-4">

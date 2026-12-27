@@ -74,7 +74,7 @@ const Field = memo(({ id, label, value, onChange, placeholder, type = 'text' }) 
 
 Field.displayName = 'Field';
 
-const UploadSection = memo(({ copy }) => (
+const UploadSection = memo(({ copy, photos, onPhotosChange }) => (
   <section className={`checkout-upload-section ${CHECKOUT_NESTED_CARD_CLASS}`}>
     <h2 className={CHECKOUT_SUBHEADING_CLASS}>{copy.uploadTitle}</h2>
     <p className={CHECKOUT_PARAGRAPH_CLASS}>{copy.uploadDescription}</p>
@@ -82,8 +82,19 @@ const UploadSection = memo(({ copy }) => (
       <Upload size={CHECKOUT_UPLOAD_ICON_SIZE} aria-hidden="true" className="mb-3 text-[#99a1af]" />
       <span className="text-base font-semibold leading-6 text-[#6a7282]">{copy.uploadAction}</span>
       <span className="mt-1 text-xs font-medium leading-4 text-[#99a1af]">{copy.uploadTypes}</span>
-      <input type="file" className="sr-only" accept="image/jpeg,image/png,video/mp4" multiple />
+      <input
+        type="file"
+        className="sr-only"
+        accept="image/jpeg,image/png,video/mp4"
+        multiple
+        onChange={onPhotosChange}
+      />
     </label>
+    {photos.length ? (
+      <p className="mt-3 text-sm text-[#45556c]">
+        {photos.length} file{photos.length === 1 ? '' : 's'} selected
+      </p>
+    ) : null}
   </section>
 ));
 
@@ -216,9 +227,13 @@ const OrderSummary = memo(({ copy, fields, checkout }) => (
       <Link to={checkout.backPath} className={CHECKOUT_BACK_LINK_CLASS}>
         ← {copy.back}
       </Link>
-      <button type="submit" className={CHECKOUT_CONFIRM_BUTTON_CLASS}>
+      <button
+        type="submit"
+        className={CHECKOUT_CONFIRM_BUTTON_CLASS}
+        disabled={checkout.isSubmitting}
+      >
         <Check size={CHECKOUT_CONFIRM_ICON_SIZE} aria-hidden="true" />
-        {copy.confirmPay}
+        {checkout.isSubmitting ? 'Confirming...' : copy.confirmPay}
       </button>
     </div>
   </aside>
@@ -339,7 +354,11 @@ const CheckoutView = memo(() => {
             </div>
           </section>
 
-          <UploadSection copy={copy} />
+          <UploadSection
+            copy={copy}
+            photos={checkout.photos}
+            onPhotosChange={checkout.handlePhotosChange}
+          />
           <ContactMethodSection
             copy={copy}
             contactMethod={checkout.contactMethod}

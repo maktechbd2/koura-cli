@@ -97,6 +97,10 @@ const useAccountSettings = () => {
   }, [dispatch]);
 
   const handleProfileChange = useCallback((field) => (event) => {
+    if (field === ACCOUNT_PROFILE_FIELDS.EMAIL) {
+      return;
+    }
+
     setProfile((currentProfile) => ({
       ...currentProfile,
       [field]: event.target.value,
@@ -141,7 +145,6 @@ const useAccountSettings = () => {
 
       const { user, error } = await updateUserProfile({
         fullName: profile.fullName,
-        email: profile.email,
         phone: profile.phone,
         address: profile.address,
         avatarFile,

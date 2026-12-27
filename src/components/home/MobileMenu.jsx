@@ -2,7 +2,6 @@ import React, { memo, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  LayoutDashboard,
   LogIn,
   LogOut,
   MessageCircle,
@@ -50,7 +49,6 @@ const MobileMenu = memo(({ isOpen, onClose, onChatClick }) => {
   const { header } = LANDING_CONTENT;
   const isAccountActive = pathname === ROUTES.ACCOUNT;
   const isLoginActive = pathname === ROUTES.LOGIN;
-  const isDashboardActive = pathname.startsWith(ROUTES.ADMIN);
   const accountLabel = getAccountNavLabel(user, header.account);
 
   return (
@@ -99,19 +97,7 @@ const MobileMenu = memo(({ isOpen, onClose, onChatClick }) => {
               </Link>
             ) : null}
 
-            {isAuthenticated && isAdmin ? (
-              <Link
-                to={ROUTES.ADMIN_DASHBOARD}
-                onClick={onClose}
-                aria-current={isDashboardActive ? 'page' : undefined}
-                className={getTileClass(isDashboardActive)}
-              >
-                <LayoutDashboard size={ACTION_ICON_SIZE} aria-hidden="true" />
-                {header.dashboard}
-              </Link>
-            ) : null}
-
-            {isAuthenticated && !isAdmin ? (
+            {isAuthenticated ? (
               <button type="button" onClick={handleLogout} className={ACTION_TILE_CLASS}>
                 <LogOut size={ACTION_ICON_SIZE} aria-hidden="true" />
                 {header.logout}

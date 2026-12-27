@@ -5,15 +5,24 @@ export const LOGIN_COPY = {
     title: 'Sign In',
     description: 'Sign in or create your Logoipsum account.',
   },
+  dashboardSeo: {
+    title: 'Dashboard Sign-In',
+    description: 'Sign in to the Logoipsum admin dashboard.',
+  },
   hero: {
     eyebrow: 'Logoipsum',
     title: 'Welcome back.',
     description:
       'Sign in to manage orders, book services, and access your account from one place.',
+    dashboardTitle: 'Dashboard Sign-In.',
+    dashboardDescription:
+      'Sign in with your administrator credentials to manage bookings, services, customers, and support messages.',
   },
   form: {
     title: 'Sign in to your account',
     subtitle: 'Enter your credentials to continue.',
+    dashboardTitle: 'Dashboard Sign-In',
+    dashboardSubtitle: 'Enter your administrator credentials to access the dashboard.',
     emailLabel: 'Email Address',
     emailPlaceholder: 'you@example.com',
     passwordLabel: 'Password',
@@ -24,7 +33,8 @@ export const LOGIN_COPY = {
     phonePlaceholder: 'Enter your phone number',
     addressLabel: 'Address',
     addressPlaceholder: 'Enter your address',
-    submit: 'Sign In to Dashboard',
+    submit: 'Sign In',
+    dashboardSubmit: 'Sign In to Dashboard',
     submitting: 'Signing in…',
     createSubmit: 'Create your Account',
     creating: 'Creating account…',
@@ -49,6 +59,7 @@ export const LOGIN_COPY = {
     passwordTooShort: `Password must be at least ${LOGIN_MIN_PASSWORD_LENGTH} characters.`,
     minPasswordLength: LOGIN_MIN_PASSWORD_LENGTH,
     invalidCredentials: 'Invalid email or password.',
+    dashboardAccessRequired: 'This account does not have admin dashboard access.',
     registerFailed: 'Unable to create your account. Please try again.',
   },
   toasts: {

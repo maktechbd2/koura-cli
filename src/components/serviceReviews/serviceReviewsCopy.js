@@ -5,6 +5,7 @@ export const SERVICE_REVIEWS_CONTENT = {
     keywords: ['reviews', 'ratings', 'customer feedback'],
   },
   heading: 'Customer Feedback',
+  emptyFeedback: 'No customer reviews for this service yet.',
   ratingLabel: 'Customer Rating',
   notFound: {
     title: 'Service not found',

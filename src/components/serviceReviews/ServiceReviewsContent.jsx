@@ -17,7 +17,7 @@ const ServiceReviewsContent = memo(() => {
 
   const { searchValue, handleSearchChange, handleSearchSubmit } =
     useLandingSearch(ALL_CATALOG_SERVICES);
-  const { payload, backPath } = useServiceReviews();
+  const { payload, backPath, isLoading } = useServiceReviews();
 
   return (
     <div className={SERVICE_REVIEWS_PAGE_CLASS}>
@@ -31,6 +31,7 @@ const ServiceReviewsContent = memo(() => {
           copy={SERVICE_REVIEWS_CONTENT}
           payload={payload}
           backPath={backPath}
+          isLoading={isLoading}
         />
       </main>
       <LandingFooter />

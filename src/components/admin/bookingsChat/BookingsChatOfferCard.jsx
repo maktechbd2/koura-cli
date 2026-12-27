@@ -75,10 +75,12 @@ const BookingsChatOfferCard = ({ offer, copy, onPayNow }) => (
       </table>
     </div>
 
-    <button type="button" onClick={onPayNow} className={BOOKINGS_CHAT_OFFER_PAY_BUTTON_CLASS}>
-      <Check size={BOOKINGS_CHAT_PAY_ICON_SIZE} aria-hidden="true" />
-      {copy.payNow}
-    </button>
+    {offer.lineItems.length > 0 ? (
+      <button type="button" onClick={onPayNow} className={BOOKINGS_CHAT_OFFER_PAY_BUTTON_CLASS}>
+        <Check size={BOOKINGS_CHAT_PAY_ICON_SIZE} aria-hidden="true" />
+        {copy.payNow}
+      </button>
+    ) : null}
   </article>
 );
 

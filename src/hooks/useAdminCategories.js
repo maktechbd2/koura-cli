@@ -23,11 +23,17 @@ import { showWarningToast, showSuccessToast } from '../utils/notify';
 const getErrorMessage = (error, fallback) =>
   error?.data?.message ?? error?.message ?? fallback;
 
+let cachedAdminCategories = null;
+
 const useAdminCategories = () => {
-  const [categories, setCategories] = useState([]);
-  const [subcategories, setSubcategories] = useState([]);
-  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [categories, setCategories] = useState(() => cachedAdminCategories?.categories ?? []);
+  const [subcategories, setSubcategories] = useState(
+    () => cachedAdminCategories?.subcategories ?? [],
+  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState(() =>
+    resolveSelectedCategoryId(cachedAdminCategories?.categories ?? [], null),
+  );
+  const [isLoading, setIsLoading] = useState(() => !cachedAdminCategories);
   const [isSaving, setIsSaving] = useState(false);
   const [addModalKind, setAddModalKind] = useState(null);
   const [draftName, setDraftName] = useState('');
@@ -37,10 +43,13 @@ const useAdminCategories = () => {
 
   useEffect(() => {
     let isActive = true;
+    const hasCache = Boolean(cachedAdminCategories);
+
+    if (!hasCache) {
+      setIsLoading(true);
+    }
 
     const loadCategories = async () => {
-      setIsLoading(true);
-
       const result = await fetchAdminCategoriesList();
 
       if (!isActive) {
@@ -48,14 +57,20 @@ const useAdminCategories = () => {
       }
 
       if (result.error) {
-        setCategories([]);
-        setSubcategories([]);
-        setSelectedCategoryId(null);
-        showWarningToast(getErrorMessage(result.error, CATEGORIES_COPY.toasts.loadFailed));
+        if (!hasCache) {
+          setCategories([]);
+          setSubcategories([]);
+          setSelectedCategoryId(null);
+          showWarningToast(getErrorMessage(result.error, CATEGORIES_COPY.toasts.loadFailed));
+        }
         setIsLoading(false);
         return;
       }
 
+      cachedAdminCategories = {
+        categories: result.categories,
+        subcategories: result.subcategories,
+      };
       setCategories(result.categories);
       setSubcategories(result.subcategories);
       setSelectedCategoryId((current) =>
@@ -143,7 +158,13 @@ const useAdminCategories = () => {
           return;
         }
 
-        setCategories((current) => [...current, category]);
+        setCategories((current) => {
+          const next = [...current, category];
+          if (cachedAdminCategories) {
+            cachedAdminCategories = { ...cachedAdminCategories, categories: next };
+          }
+          return next;
+        });
         setSelectedCategoryId(category.id);
         showSuccessToast(CATEGORIES_COPY.toasts.categoryAdded);
         resetAddModal();
@@ -179,7 +200,13 @@ const useAdminCategories = () => {
         return;
       }
 
-      setSubcategories((current) => [...current, subcategory]);
+      setSubcategories((current) => {
+        const next = [...current, subcategory];
+        if (cachedAdminCategories) {
+          cachedAdminCategories = { ...cachedAdminCategories, subcategories: next };
+        }
+        return next;
+      });
       setSelectedCategoryId(draftCategoryId);
       showSuccessToast(CATEGORIES_COPY.toasts.subcategoryAdded);
       resetAddModal();
@@ -206,12 +233,24 @@ const useAdminCategories = () => {
 
       setCategories((current) => {
         const nextCategories = removeItemById(current, categoryId);
+        if (cachedAdminCategories) {
+          cachedAdminCategories = { ...cachedAdminCategories, categories: nextCategories };
+        }
         setSelectedCategoryId((currentSelected) =>
           resolveSelectedCategoryId(nextCategories, currentSelected),
         );
         return nextCategories;
       });
-      setSubcategories((current) => removeSubcategoriesByCategoryId(current, categoryId));
+      setSubcategories((current) => {
+        const nextSubcategories = removeSubcategoriesByCategoryId(current, categoryId);
+        if (cachedAdminCategories) {
+          cachedAdminCategories = {
+            ...cachedAdminCategories,
+            subcategories: nextSubcategories,
+          };
+        }
+        return nextSubcategories;
+      });
       showSuccessToast(CATEGORIES_COPY.toasts.categoryDeleted);
     },
     [],
@@ -233,7 +272,13 @@ const useAdminCategories = () => {
         return;
       }
 
-      setSubcategories((current) => removeItemById(current, subcategoryId));
+      setSubcategories((current) => {
+        const next = removeItemById(current, subcategoryId);
+        if (cachedAdminCategories) {
+          cachedAdminCategories = { ...cachedAdminCategories, subcategories: next };
+        }
+        return next;
+      });
       showSuccessToast(CATEGORIES_COPY.toasts.subcategoryDeleted);
     },
     [subcategories],

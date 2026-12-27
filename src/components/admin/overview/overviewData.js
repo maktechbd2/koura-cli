@@ -184,30 +184,6 @@ export const OVERVIEW_CATEGORIES = [
   { id: 'basement', name: 'Basement', value: 32, color: '#00c8be' },
 ];
 
-export const OVERVIEW_REVIEWS = [
-  {
-    id: 'review-1',
-    name: 'Sarah Johnson',
-    initial: 'S',
-    rating: 5,
-    comment: 'Amazing service! The team was thorough and professional.',
-  },
-  {
-    id: 'review-2',
-    name: 'James Wilson',
-    initial: 'J',
-    rating: 4,
-    comment: 'Good work overall. Slightly delayed but quality was great.',
-  },
-  {
-    id: 'review-3',
-    name: 'James Wilson',
-    initial: 'J',
-    rating: 4,
-    comment: 'Good work overall. Slightly delayed but quality was great.',
-  },
-];
-
 export const OVERVIEW_MESSAGES = [
   {
     id: 'message-1',

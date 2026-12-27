@@ -2,6 +2,7 @@ import React, { memo, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import useLandingSearch from '../../hooks/useLandingSearch';
 import usePublicServices from '../../hooks/usePublicServices';
+import useScrollToTop from '../../hooks/useScrollToTop';
 import FeaturedCategories from './FeaturedCategories';
 import LandingFooter from './LandingFooter';
 import LandingHeader from './LandingHeader';
@@ -16,6 +17,7 @@ import './homeMarketplace.css';
 const HOME_FEATURED_SERVICE_COUNT = 4;
 
 const HomeContent = memo(() => {
+  useScrollToTop();
   const { hash } = useLocation();
   const { services, isLoading } = usePublicServices();
   const { filteredServices, searchValue, submittedQuery, handleSearchChange, handleSearchSubmit } =

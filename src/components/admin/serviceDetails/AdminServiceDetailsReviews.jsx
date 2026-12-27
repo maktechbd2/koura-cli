@@ -67,7 +67,10 @@ const RatingDistributionRow = memo(({ row }) => (
   <div className={ADMIN_SERVICE_DETAILS_DISTRIBUTION_ROW_CLASS}>
     <StarRow filledCount={row.stars} size={ADMIN_SERVICE_DETAILS_DISTRIBUTION_STAR_SIZE} />
     <div className={ADMIN_SERVICE_DETAILS_DISTRIBUTION_TRACK_CLASS}>
-      <div className={`${ADMIN_SERVICE_DETAILS_DISTRIBUTION_FILL_CLASS} ${row.fillClassName}`} />
+      <div
+        className={ADMIN_SERVICE_DETAILS_DISTRIBUTION_FILL_CLASS}
+        style={{ width: `${Math.min(100, Math.max(0, Number(row.percent) || 0))}%` }}
+      />
     </div>
     <p className={ADMIN_SERVICE_DETAILS_DISTRIBUTION_LABEL_CLASS}>
       <span className="font-medium text-[#191c1f]">{row.percent}%</span>
@@ -81,18 +84,31 @@ RatingDistributionRow.displayName = 'RatingDistributionRow';
 const ReviewItem = memo(({ review, copy }) => (
   <article className="flex min-w-0 flex-col gap-3">
     <div className="flex items-center gap-3">
-      <img
-        src={review.avatar}
-        alt=""
-        width={ADMIN_SERVICE_DETAILS_AVATAR_SIZE}
-        height={ADMIN_SERVICE_DETAILS_AVATAR_SIZE}
-        className="size-12 rounded-full object-cover"
-      />
+      {review.avatar ? (
+        <img
+          src={review.avatar}
+          alt=""
+          width={ADMIN_SERVICE_DETAILS_AVATAR_SIZE}
+          height={ADMIN_SERVICE_DETAILS_AVATAR_SIZE}
+          className="size-12 rounded-full object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#fff1eb] text-base font-semibold text-[#fc6f32]"
+        >
+          {review.initial || String(review.name || 'C').charAt(0).toUpperCase()}
+        </span>
+      )}
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-1.5 text-sm leading-5">
           <span className="font-medium text-[#191c1f]">{review.name}</span>
-          <span className="text-[#5f6c72]">{copy.reviews.metaSeparator}</span>
-          <span className="text-[#5f6c72]">{review.timeLabel}</span>
+          {review.timeLabel ? (
+            <>
+              <span className="text-[#5f6c72]">{copy.reviews.metaSeparator}</span>
+              <span className="text-[#5f6c72]">{review.timeLabel}</span>
+            </>
+          ) : null}
         </p>
         <div className="mt-1.5">
           <StarRow
@@ -102,7 +118,9 @@ const ReviewItem = memo(({ review, copy }) => (
         </div>
       </div>
     </div>
-    <p className="text-sm leading-5 text-[#475156]">{review.comment}</p>
+    {review.comment ? (
+      <p className="text-sm leading-5 text-[#475156]">{review.comment}</p>
+    ) : null}
   </article>
 ));
 

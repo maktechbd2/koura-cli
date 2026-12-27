@@ -1,5 +1,6 @@
-export const MESSAGE_POLL_MS = 4000;
-export const ROOM_POLL_MS = 8000;
+export const MESSAGE_POLL_MS = 20000;
+export const ROOM_POLL_MS = 30000;
+export const ORDER_POLL_MS = 30000;
 export const TYPING_STOP_MS = 1500;
 
 export const getInitials = (name = '') =>

@@ -5,18 +5,22 @@ import { SERVICE_DETAILS_CONTENT } from '../components/serviceDetails/serviceDet
 import { formatServiceChatTimestamp } from '../components/serviceDetails/serviceDetailsData';
 import {
   fetchChatInbox,
-  fetchChatThread,
+  getChatMessageImage,
   getChatMessageText,
   sendChatMessage,
 } from '../services/chat';
+import { fetchLatestMaterialOffer, payBooking } from '../services/bookings';
 import { selectUser } from '../store/slices/authSlice';
-import { showWarningToast } from '../utils/notify';
+import { showSuccessToast, showWarningToast } from '../utils/notify';
+import useChatImagePicker from './useChatImagePicker';
 import { useSocket } from './useSocket';
+import useVisibilityPolling from './useVisibilityPolling';
 
 const mapServiceMessage = (message, currentUserId) => ({
   id: message.id,
   type: String(message?.sender?.id) === String(currentUserId) ? 'sent' : 'received',
   text: getChatMessageText(message),
+  imageUrl: getChatMessageImage(message),
   time: formatMsgTime(message.createdAt),
 });
 
@@ -27,35 +31,40 @@ const useServiceDetailsChat = () => {
   const [conversationId, setConversationId] = useState(null);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isSending, setIsSending] = useState(false);
+  const [offer, setOffer] = useState(null);
   const inputRef = useRef(null);
+  const {
+    imageFile: pendingImageFile,
+    imagePreviewUrl: pendingImagePreviewUrl,
+    fileInputRef,
+    openImagePicker,
+    handleImageFileChange,
+    clearSelectedImage,
+  } = useChatImagePicker();
 
   const timestamp = useMemo(() => formatServiceChatTimestamp(), []);
 
   const loadThread = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setIsLoading(true);
 
-    const inbox = await fetchChatInbox();
+    const [inbox, offerResult] = await Promise.all([
+      fetchChatInbox(),
+      fetchLatestMaterialOffer(),
+    ]);
+
     if (inbox.error) {
       if (!silent) showWarningToast(inbox.error);
-      if (!silent) setIsLoading(false);
-      return;
-    }
-
-    const nextConversationId = inbox.data?.conversation?.id ?? null;
-    setConversationId(nextConversationId);
-
-    if (!nextConversationId) {
-      setMessages([]);
-      if (!silent) setIsLoading(false);
-      return;
-    }
-
-    const thread = await fetchChatThread(nextConversationId);
-    if (thread.error) {
-      if (!silent) showWarningToast(thread.error);
-      setMessages((inbox.data?.messages ?? []).map((message) => mapServiceMessage(message, currentUserId)));
     } else {
-      setMessages((thread.data?.messages ?? []).map((message) => mapServiceMessage(message, currentUserId)));
+      const nextConversationId = inbox.data?.conversation?.id ?? null;
+      setConversationId(nextConversationId);
+      setMessages(
+        (inbox.data?.messages ?? []).map((message) => mapServiceMessage(message, currentUserId)),
+      );
+    }
+
+    if (!offerResult.error) {
+      setOffer(offerResult.offer);
     }
 
     if (!silent) setIsLoading(false);
@@ -65,13 +74,7 @@ const useServiceDetailsChat = () => {
     loadThread();
   }, [loadThread]);
 
-  useEffect(() => {
-    if (!conversationId) return undefined;
-    const poll = setInterval(() => {
-      loadThread({ silent: true });
-    }, MESSAGE_POLL_MS);
-    return () => clearInterval(poll);
-  }, [conversationId, loadThread]);
+  useVisibilityPolling(() => loadThread({ silent: true }), MESSAGE_POLL_MS);
 
   const handleSocketMessage = useCallback(
     (payload) => {
@@ -84,6 +87,12 @@ const useServiceDetailsChat = () => {
           return previousMessages;
         }
         return [...previousMessages, mapServiceMessage(message, currentUserId)];
+      });
+
+      fetchLatestMaterialOffer().then((offerResult) => {
+        if (!offerResult.error) {
+          setOffer(offerResult.offer);
+        }
       });
     },
     [currentUserId],
@@ -110,7 +119,10 @@ const useServiceDetailsChat = () => {
 
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
-    if (!text) {
+    const fileToSend = pendingImageFile;
+    const previewUrlToSend = pendingImagePreviewUrl;
+
+    if ((!text && !fileToSend) || isSending) {
       return;
     }
 
@@ -122,22 +134,34 @@ const useServiceDetailsChat = () => {
         id: tempId,
         type: 'sent',
         text,
+        imageUrl: previewUrlToSend,
         time: formatMsgTime(createdAt),
       },
     ]);
     setInputValue('');
+    clearSelectedImage({ revoke: false });
+    setIsSending(true);
     inputRef.current?.focus();
 
     const { data, error } = await sendChatMessage({
       body: text,
+      imageFile: fileToSend,
       conversationId,
     });
+    setIsSending(false);
 
     if (error) {
+      if (previewUrlToSend) {
+        URL.revokeObjectURL(previewUrlToSend);
+      }
       setMessages((previousMessages) => previousMessages.filter((message) => message.id !== tempId));
       setInputValue(text);
       showWarningToast(error);
       return;
+    }
+
+    if (previewUrlToSend) {
+      URL.revokeObjectURL(previewUrlToSend);
     }
 
     if (data?.conversationId) {
@@ -150,7 +174,15 @@ const useServiceDetailsChat = () => {
         previousMessages.map((message) => (message.id === tempId ? real : message)),
       );
     }
-  }, [conversationId, currentUserId, inputValue]);
+  }, [
+    clearSelectedImage,
+    conversationId,
+    currentUserId,
+    inputValue,
+    isSending,
+    pendingImageFile,
+    pendingImagePreviewUrl,
+  ]);
 
   const handleKeyDown = useCallback(
     (event) => {
@@ -162,16 +194,40 @@ const useServiceDetailsChat = () => {
     [handleSend],
   );
 
+  const handlePayOffer = useCallback(async () => {
+    if (!offer?.recordId) {
+      return;
+    }
+
+    const result = await payBooking(offer.recordId);
+    if (result.error) {
+      showWarningToast(result.error);
+      return;
+    }
+
+    showSuccessToast('Material payment recorded.');
+    setOffer(null);
+  }, [offer?.recordId]);
+
   return {
     messages,
     isLoading,
+    isSending,
     inputValue,
     inputRef,
+    pendingImageFile,
+    pendingImagePreviewUrl,
+    fileInputRef,
+    openImagePicker,
+    handleImageFileChange,
+    clearSelectedImage,
     timestamp,
+    offer,
     copy: SERVICE_DETAILS_CONTENT.chat,
     handleInputChange,
     handleSend,
     handleKeyDown,
+    handlePayOffer,
   };
 };
 

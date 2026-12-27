@@ -7,7 +7,7 @@ import {
   deleteChatConversation,
   fetchChatInbox,
   fetchChatThread,
-  getChatMessageText,
+  getChatMessagePreview,
   mapAdminConversation,
   mapChatMessage,
   mapUserConversation,
@@ -20,7 +20,10 @@ import {
   formatMsgTime,
   groupMessages,
 } from '../components/chat/chatUtils';
+import { fetchLatestMaterialOffer, payBooking } from '../services/bookings';
 import { showSuccessToast, showWarningToast } from '../utils/notify';
+import useChatImagePicker from './useChatImagePicker';
+import useVisibilityPolling from './useVisibilityPolling';
 
 const isPersistedConversation = (conversationId) =>
   Boolean(conversationId) && conversationId !== NEW_CONVERSATION_ID;
@@ -44,6 +47,16 @@ export function useChatPanel(mode = 'user') {
   const [showSidebar, setShowSidebar] = useState(true);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [materialOffer, setMaterialOffer] = useState(null);
+  const {
+    imageFile: pendingImageFile,
+    imagePreviewUrl: pendingImagePreviewUrl,
+    fileInputRef,
+    openImagePicker,
+    handleImageFileChange,
+    clearSelectedImage,
+  } = useChatImagePicker();
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -124,15 +137,29 @@ export function useChatPanel(mode = 'user') {
     return undefined;
   }, [currentUser, isAdmin, loadAdminRooms, loadUserRoom]);
 
+  const loadOffer = useCallback(async () => {
+    if (!currentUser || isAdmin) {
+      setMaterialOffer(null);
+      return;
+    }
+
+    const result = await fetchLatestMaterialOffer();
+    if (!result.error) {
+      setMaterialOffer(result.offer);
+    }
+  }, [currentUser, isAdmin]);
+
   useEffect(() => {
-    if (!isAdmin) return undefined;
+    loadOffer();
+  }, [loadOffer]);
 
-    const poll = setInterval(() => {
-      loadAdminRooms({ silent: true });
-    }, ROOM_POLL_MS);
+  useVisibilityPolling(loadOffer, MESSAGE_POLL_MS, {
+    enabled: Boolean(currentUser && !isAdmin),
+  });
 
-    return () => clearInterval(poll);
-  }, [isAdmin, loadAdminRooms]);
+  useVisibilityPolling(() => loadAdminRooms({ silent: true }), ROOM_POLL_MS, {
+    enabled: Boolean(isAdmin),
+  });
 
   useEffect(() => {
     if (!isAdmin || adminRoomIdsRef.current.size === 0) return;
@@ -200,7 +227,7 @@ export function useChatPanel(mode = 'user') {
                   ...room,
                   hasUnread: false,
                   ...(lastMsg && {
-                    lastMessage: getChatMessageText(lastMsg),
+                    lastMessage: getChatMessagePreview(lastMsg),
                     lastMessageTime: lastMsg.createdAt,
                   }),
                 }
@@ -229,27 +256,21 @@ export function useChatPanel(mode = 'user') {
 
   useEffect(() => () => clearTimeout(typingTimeoutRef.current), []);
 
-  useEffect(() => {
-    if (!isPersistedConversation(activeRoomId)) return undefined;
-    let inFlight = false;
-    const poll = setInterval(async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const { data } = await fetchChatThread(activeRoomId);
-        if (!data) return;
-        const incoming = (data.messages ?? []).map(toMessage);
-        setMessages((prev) => {
-          if (prev.some((message) => String(message.id).startsWith('temp-'))) return prev;
-          if (incoming.length === prev.length) return prev;
-          return incoming;
-        });
-      } finally {
-        inFlight = false;
-      }
-    }, MESSAGE_POLL_MS);
-    return () => clearInterval(poll);
+  const pollActiveThread = useCallback(async () => {
+    if (!isPersistedConversation(activeRoomId)) return;
+    const { data } = await fetchChatThread(activeRoomId);
+    if (!data) return;
+    const incoming = (data.messages ?? []).map(toMessage);
+    setMessages((prev) => {
+      if (prev.some((message) => String(message.id).startsWith('temp-'))) return prev;
+      if (incoming.length === prev.length) return prev;
+      return incoming;
+    });
   }, [activeRoomId, toMessage]);
+
+  useVisibilityPolling(pollActiveThread, MESSAGE_POLL_MS, {
+    enabled: isPersistedConversation(activeRoomId),
+  });
 
   const handleSocketMessage = useCallback(
     (payload) => {
@@ -290,7 +311,7 @@ export function useChatPanel(mode = 'user') {
           String(room.id) === sConv
             ? {
                 ...room,
-                lastMessage: getChatMessageText(message),
+                lastMessage: getChatMessagePreview(message),
                 lastMessageTime: message.createdAt,
                 hasUnread: sConv !== sActive,
               }
@@ -361,11 +382,15 @@ export function useChatPanel(mode = 'user') {
   const messageGroups = useMemo(() => groupMessages(messages), [messages]);
   const activeRoom = rooms.find((room) => room.id === activeRoomId);
 
-  const handleSelectRoom = useCallback((id) => {
-    setActiveRoomId(id);
-    setShowSidebar(false);
-    setInputValue('');
-  }, []);
+  const handleSelectRoom = useCallback(
+    (id) => {
+      setActiveRoomId(id);
+      setShowSidebar(false);
+      setInputValue('');
+      clearSelectedImage();
+    },
+    [clearSelectedImage],
+  );
 
   const handleInputChange = useCallback(
     (event) => {
@@ -379,14 +404,19 @@ export function useChatPanel(mode = 'user') {
 
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
-    if (!text || !activeRoomId) return;
+    const fileToSend = pendingImageFile;
+    const previewUrlToSend = pendingImagePreviewUrl;
+
+    if ((!text && !fileToSend) || !activeRoomId || isSending) return;
 
     const createdAt = new Date().toISOString();
     const tempId = `temp-${Date.now()}`;
+    const previewLabel = text || 'Photo';
     const optimistic = {
       id: tempId,
       type: 'sent',
       text,
+      imageUrl: previewUrlToSend,
       time: formatMsgTime(createdAt),
       createdAt,
       senderId: currentUserId,
@@ -394,6 +424,8 @@ export function useChatPanel(mode = 'user') {
     };
     setMessages((prev) => [...prev, optimistic]);
     setInputValue('');
+    clearSelectedImage({ revoke: false });
+    setIsSending(true);
     inputRef.current?.focus();
     sendTyping(false);
     clearTimeout(typingTimeoutRef.current);
@@ -403,7 +435,7 @@ export function useChatPanel(mode = 'user') {
         room.id === activeRoomId
           ? {
               ...room,
-              lastMessage: text,
+              lastMessage: previewLabel,
               lastMessageTime: createdAt,
             }
           : room,
@@ -412,14 +444,23 @@ export function useChatPanel(mode = 'user') {
 
     const { data, error } = await sendChatMessage({
       body: text,
+      imageFile: fileToSend,
       conversationId: isAdmin || isPersistedConversation(activeRoomId) ? activeRoomId : undefined,
     });
+    setIsSending(false);
 
     if (error) {
+      if (previewUrlToSend) {
+        URL.revokeObjectURL(previewUrlToSend);
+      }
       setMessages((prev) => prev.filter((message) => message.id !== tempId));
       setInputValue(text);
       showWarningToast(error);
       return;
+    }
+
+    if (previewUrlToSend) {
+      URL.revokeObjectURL(previewUrlToSend);
     }
 
     const real = toMessage(data?.chatMessage ?? {});
@@ -435,7 +476,7 @@ export function useChatPanel(mode = 'user') {
             ? {
                 ...room,
                 id: nextConversationId,
-                lastMessage: text,
+                lastMessage: previewLabel,
                 lastMessageTime: data?.chatMessage?.createdAt ?? createdAt,
               }
             : room,
@@ -447,14 +488,25 @@ export function useChatPanel(mode = 'user') {
           String(room.id) === String(activeRoomId)
             ? {
                 ...room,
-                lastMessage: text,
+                lastMessage: previewLabel,
                 lastMessageTime: data?.chatMessage?.createdAt ?? createdAt,
               }
             : room,
         ),
       );
     }
-  }, [inputValue, activeRoomId, currentUserId, isAdmin, sendTyping, toMessage]);
+  }, [
+    activeRoomId,
+    clearSelectedImage,
+    currentUserId,
+    inputValue,
+    isAdmin,
+    isSending,
+    pendingImageFile,
+    pendingImagePreviewUrl,
+    sendTyping,
+    toMessage,
+  ]);
 
   const handleKeyDown = useCallback(
     (event) => {
@@ -507,6 +559,13 @@ export function useChatPanel(mode = 'user') {
     showSidebar,
     isDeleteModalOpen,
     isDeleting,
+    isSending,
+    pendingImageFile,
+    pendingImagePreviewUrl,
+    fileInputRef,
+    openImagePicker,
+    handleImageFileChange,
+    clearSelectedImage,
     messagesEndRef,
     inputRef,
     messageGroups,
@@ -518,5 +577,16 @@ export function useChatPanel(mode = 'user') {
     handleRequestDelete,
     handleCloseDeleteModal,
     handleConfirmDelete,
+    materialOffer,
+    handlePayMaterialOffer: async () => {
+      if (!materialOffer?.recordId) return;
+      const result = await payBooking(materialOffer.recordId);
+      if (result.error) {
+        showWarningToast(result.error);
+        return;
+      }
+      showSuccessToast('Material payment recorded.');
+      setMaterialOffer(null);
+    },
   };
 }

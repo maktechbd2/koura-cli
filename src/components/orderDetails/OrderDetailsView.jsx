@@ -34,7 +34,7 @@ const OrderDetailsNotFound = memo(() => (
     <p className="mt-2 text-sm text-[#62748e]">{ORDER_DETAILS_CONTENT.notFound.description}</p>
     <Link
       to={ROUTES.ORDERS}
-      className="mt-6 inline-flex rounded-xl bg-[#0f172b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e293b] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+      className="mt-6 inline-flex rounded-xl bg-[#0f172b] px-5 py-2.5 text-sm font-semibold !text-white hover:bg-[#1e293b] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
     >
       {ORDER_DETAILS_CONTENT.notFound.backLabel}
     </Link>
@@ -43,9 +43,55 @@ const OrderDetailsNotFound = memo(() => (
 
 OrderDetailsNotFound.displayName = 'OrderDetailsNotFound';
 
+const OrderDetailsSkeleton = memo(() => (
+  <div aria-busy="true" aria-label="Loading order details">
+    <OrderDetailsBackLink />
+    <div className="order-detail-heading animate-pulse">
+      <div className="h-4 w-44 rounded bg-[#e2e8f0]" />
+      <div className="mt-2 h-9 w-72 max-w-full rounded bg-[#e2e8f0]" />
+      <div className="mt-2 h-4 w-56 rounded bg-[#e2e8f0]" />
+    </div>
+    <div
+      data-testid="order-details-layout"
+      className={`order-detail-layout ${ORDER_DETAILS_LAYOUT_CLASS}`}
+    >
+      <div className={`order-detail-stack ${ORDER_DETAILS_STACK_CLASS}`}>
+        <div className="h-44 animate-pulse rounded-xl border border-[#e2e8f0] bg-white p-6">
+          <div className="h-6 w-44 rounded bg-[#e2e8f0]" />
+          <div className="mt-5 grid grid-cols-3 gap-4">
+            <div className="h-10 rounded bg-[#f1f5f9]" />
+            <div className="h-10 rounded bg-[#f1f5f9]" />
+            <div className="h-10 rounded bg-[#f1f5f9]" />
+          </div>
+        </div>
+        <div className="h-36 animate-pulse rounded-xl border border-[#e2e8f0] bg-white p-6">
+          <div className="h-6 w-40 rounded bg-[#e2e8f0]" />
+          <div className="mt-5 h-10 w-full rounded bg-[#f1f5f9]" />
+        </div>
+        <div className="h-48 animate-pulse rounded-xl border border-[#e2e8f0] bg-white p-6">
+          <div className="h-6 w-48 rounded bg-[#e2e8f0]" />
+          <div className="mt-4 h-4 w-full rounded bg-[#f1f5f9]" />
+          <div className="mt-2 h-4 w-5/6 rounded bg-[#f1f5f9]" />
+        </div>
+      </div>
+      <div className="h-80 animate-pulse rounded-xl border border-[#e2e8f0] bg-white p-6">
+        <div className="h-6 w-36 rounded bg-[#e2e8f0]" />
+        <div className="mt-5 space-y-3">
+          <div className="h-4 w-full rounded bg-[#f1f5f9]" />
+          <div className="h-4 w-4/5 rounded bg-[#f1f5f9]" />
+          <div className="h-4 w-3/4 rounded bg-[#f1f5f9]" />
+        </div>
+      </div>
+    </div>
+  </div>
+));
+
+OrderDetailsSkeleton.displayName = 'OrderDetailsSkeleton';
+
 const OrderDetailsView = memo(
   ({
     order,
+    isLoading = false,
     openSections,
     sectionIds,
     onToggleSection,
@@ -53,6 +99,10 @@ const OrderDetailsView = memo(
     onPayNow,
     onSubmitFeedback,
   }) => {
+    if (isLoading && !order) {
+      return <OrderDetailsSkeleton />;
+    }
+
     if (!order) {
       return <OrderDetailsNotFound />;
     }
@@ -92,13 +142,15 @@ const OrderDetailsView = memo(
               isOpen={openSections[sectionIds.serviceInfo]}
               onToggle={onToggleSection}
             />
-            <OrderDetailsMaterials
-              order={order}
-              sectionId={sectionIds.materials}
-              isOpen={openSections[sectionIds.materials]}
-              onToggle={onToggleSection}
-              onPayMaterials={onPayMaterials}
-            />
+            {order.materialItems?.length ? (
+              <OrderDetailsMaterials
+                order={order}
+                sectionId={sectionIds.materials}
+                isOpen={openSections[sectionIds.materials]}
+                onToggle={onToggleSection}
+                onPayMaterials={onPayMaterials}
+              />
+            ) : null}
             <OrderDetailsBookingPayment
               order={order}
               sectionId={sectionIds.bookingPayment}
@@ -109,6 +161,7 @@ const OrderDetailsView = memo(
               <OrderDetailsFeedback
                 orderId={order.id}
                 copy={ORDER_DETAILS_CONTENT.feedback}
+                existingReview={order.review}
                 onSubmit={onSubmitFeedback}
               />
             ) : null}

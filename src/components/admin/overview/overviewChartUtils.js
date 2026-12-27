@@ -94,12 +94,63 @@ const REVENUE_MONTH_NAMES = {
 };
 
 export const formatRevenueTooltipValue = (entry) =>
-  entry.tooltipValue ?? `$${entry.value.toLocaleString()}.00`;
+  entry.tooltipValue ??
+  `$${Number(entry.value || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 export const formatRevenueTooltipMonth = (entry) =>
   entry.tooltipMonth ?? REVENUE_MONTH_NAMES[entry.month] ?? entry.month;
 
-export const formatRevenueYAxisTick = (value) => `$${value / 1000}k`;
+export const formatRevenueYAxisTick = (value) => {
+  const num = Number(value) || 0;
+  if (num >= 1000) {
+    const inThousands = num / 1000;
+    const formatted = Number.isInteger(inThousands)
+      ? String(inThousands)
+      : Number(inThousands.toFixed(1)).toString();
+    return `$${formatted}k`;
+  }
+  return `$${Math.round(num)}`;
+};
+
+export const buildRevenueYAxisScale = (months = []) => {
+  const maxValue = months.reduce((highest, item) => {
+    const val = Number(item?.value) || 0;
+    return val > highest ? val : highest;
+  }, 0);
+
+  if (maxValue <= 0) {
+    return {
+      max: 1000,
+      ticks: [0, 250, 500, 750, 1000],
+    };
+  }
+
+  // Leave ~30% headroom so peak point tooltips never clip at the top
+  const targetMax = maxValue * 1.3;
+  const rawStep = targetMax / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const normalized = rawStep / magnitude;
+  let niceUnit = 1;
+  if (normalized > 5) {
+    niceUnit = 10;
+  } else if (normalized > 2.5) {
+    niceUnit = 5;
+  } else if (normalized > 2) {
+    niceUnit = 2.5;
+  } else if (normalized > 1) {
+    niceUnit = 2;
+  }
+
+  const step = Math.max(1, niceUnit * magnitude);
+  const max = step * 4;
+  return {
+    max,
+    ticks: [0, step, step * 2, step * 3, max],
+  };
+};
 
 
 export const getChartPlotHeight = (height, padding = OVERVIEW_CHART_PADDING) =>

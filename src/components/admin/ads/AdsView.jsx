@@ -15,6 +15,7 @@ const AdsView = ({
   pagination,
   deleteAdTitle = '',
   isDeleteModalOpen = false,
+  isLoading = false,
   onCategoryFilterChange,
   onSubcategoryFilterChange,
   onAddNewAd,
@@ -40,9 +41,15 @@ const AdsView = ({
       onAddNewAd={onAddNewAd}
     />
 
-    <AdsGrid copy={copy} ads={ads} onEditAd={onEditAd} onDeleteAd={onDeleteAd} />
+    <AdsGrid
+      copy={copy}
+      ads={ads}
+      isLoading={isLoading}
+      onEditAd={onEditAd}
+      onDeleteAd={onDeleteAd}
+    />
 
-    {pagination?.isVisible ? (
+    {!isLoading && pagination?.isVisible ? (
       <AdminPagination
         copy={copy}
         {...pagination}

@@ -33,6 +33,7 @@ export const ROUTES = {
   ORDERS: '/orders',
   ORDER_DETAILS: '/orders/:orderId',
   ACCOUNT: '/account',
+  ADMIN_LOGIN: '/admin/login',
   ADMIN: '/admin',
   ADMIN_DASHBOARD: '/admin/dashboard',
   ADMIN_BOOKINGS: '/admin/bookings',

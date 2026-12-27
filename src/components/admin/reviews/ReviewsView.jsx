@@ -15,6 +15,8 @@ const ReviewsView = ({
   pagination,
   deleteReviewerName = '',
   isDeleteModalOpen = false,
+  isDeleting = false,
+  isLoading = false,
   onDeleteReview,
   onCloseDeleteModal,
   onConfirmDeleteReview,
@@ -25,10 +27,16 @@ const ReviewsView = ({
       copy={copy}
       ratingSummary={ratingSummary}
       ratingDistribution={ratingDistribution}
+      isLoading={isLoading}
     />
-    <ReviewsFeedbackList copy={copy} reviews={reviews} onDeleteReview={onDeleteReview} />
+    <ReviewsFeedbackList
+      copy={copy}
+      reviews={reviews}
+      isLoading={isLoading}
+      onDeleteReview={onDeleteReview}
+    />
 
-    {pagination?.isVisible ? (
+    {!isLoading && pagination?.isVisible ? (
       <AdminPagination
         copy={copy}
         {...pagination}
@@ -41,6 +49,7 @@ const ReviewsView = ({
       <ReviewsDeleteModal
         copy={copy}
         reviewerName={deleteReviewerName}
+        isDeleting={isDeleting}
         onClose={onCloseDeleteModal}
         onConfirm={onConfirmDeleteReview}
       />

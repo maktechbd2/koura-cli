@@ -56,88 +56,9 @@ export const SERVICE_REVIEWS_BODY_CLASS = 'text-sm leading-5 text-[#475156]';
 export const SERVICE_REVIEWS_NOT_FOUND_CLASS =
   'rounded-2xl border border-[#e2e8f0] bg-white p-10 text-center';
 
-export const SERVICE_REVIEWS_SUMMARY = {
-  average: 4.7,
-  totalCount: 934516,
-  filledStars: 4,
-  hasHalfStar: true,
-};
-
-export const SERVICE_REVIEWS_BREAKDOWN = [
-  { stars: 5, percent: 63, count: 94532 },
-  { stars: 4, percent: 24, count: 6717 },
-  { stars: 3, percent: 9, count: 714 },
-  { stars: 2, percent: 1, count: 152 },
-  { stars: 1, percent: 7, count: 643 },
-];
-
-export const SERVICE_REVIEWS_FEEDBACK = [
-  {
-    id: 'review-darrell',
-    name: 'Darrell Steward',
-    timeLabel: 'Just now',
-    rating: 5,
-    avatarSrc: `${SERVICE_REVIEWS_AVATAR_PATH}/avatar-darrell.png`,
-    body: 'The quality of this cement is outstanding. It mixes very smoothly and provides a clean finish during plastering. Highly recommended for all types of construction work.',
-  },
-  {
-    id: 'review-brooklyn',
-    name: 'Brooklyn Simmons',
-    timeLabel: '2 mins ago',
-    rating: 5,
-    avatarSrc: `${SERVICE_REVIEWS_AVATAR_PATH}/avatar-1.png`,
-    body: 'Used this cement for foundation work and the results were excellent. The bonding strength is very strong and there are no cracks. Perfect for long-term durability.',
-  },
-  {
-    id: 'review-kathryn',
-    name: 'Kathryn Murphy',
-    timeLabel: '21 mins ago',
-    rating: 5,
-    avatarSrc: `${SERVICE_REVIEWS_AVATAR_PATH}/avatar-kathryn.png`,
-    body: 'The cement quality is very good and performs well. However, the delivery was slightly delayed. Overall, I am satisfied with the product.',
-  },
-  {
-    id: 'review-guy',
-    name: 'Guy Hawkins',
-    timeLabel: '1 hour ago',
-    rating: 5,
-    avatarSrc: `${SERVICE_REVIEWS_AVATAR_PATH}/avatar-2.png`,
-    body: 'I used this cement for building my house. The workability is smooth and the final finish looks great. Definitely worth the price.',
-  },
-  {
-    id: 'review-robert',
-    name: 'Robert Fox',
-    timeLabel: '1 day ago',
-    rating: 5,
-    avatarSrc: `${SERVICE_REVIEWS_AVATAR_PATH}/avatar-3.png`,
-    body: 'After plastering, I didn’t notice any cracks. The strength and consistency of this cement are impressive. Very satisfied with the performance.',
-  },
-  {
-    id: 'review-esther',
-    name: 'Esther Howard',
-    timeLabel: '1 day ago',
-    rating: 5,
-    avatarSrc: `${SERVICE_REVIEWS_AVATAR_PATH}/avatar-4.png`,
-    body: 'The texture is fine and easy to mix. The workers found it very convenient to use, which made the job faster and smoother.',
-  },
-];
-
 export const formatReviewCount = (count) =>
   new Intl.NumberFormat('en-US').format(Number(count) || 0);
 
 export const formatReviewPercent = (percent) => `${Number(percent) || 0}%`;
 
 export const formatReviewCountLabel = (count) => `(${formatReviewCount(count)})`;
-
-export const getServiceReviewsPayload = (serviceId) => {
-  if (!serviceId) {
-    return null;
-  }
-
-  return {
-    serviceId,
-    summary: SERVICE_REVIEWS_SUMMARY,
-    breakdown: SERVICE_REVIEWS_BREAKDOWN,
-    feedback: SERVICE_REVIEWS_FEEDBACK,
-  };
-};

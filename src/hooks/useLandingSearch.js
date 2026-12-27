@@ -1,30 +1,38 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-const normalizeSearchValue = (value) => value.trim().toLocaleLowerCase();
+export const normalizeSearchValue = (value) => String(value ?? '').trim().toLocaleLowerCase();
 
-const matchesServiceQuery = (service, query) => {
-  if (!query) {
+export const matchesServiceTitle = (service, query) => {
+  const normalizedQuery = normalizeSearchValue(query);
+  if (!normalizedQuery) {
     return true;
   }
 
-  const searchableText = [service.title, service.description, service.category]
-    .join(' ')
-    .toLocaleLowerCase();
-
-  return searchableText.includes(query);
+  return String(service?.title ?? '')
+    .toLocaleLowerCase()
+    .includes(normalizedQuery);
 };
 
-const useLandingSearch = (services) => {
-  const [searchValue, setSearchValue] = useState('');
-  const [submittedQuery, setSubmittedQuery] = useState('');
+const useLandingSearch = (services, { initialQuery = '' } = {}) => {
+  const [searchValue, setSearchValue] = useState(initialQuery);
+  const [submittedQuery, setSubmittedQuery] = useState(() => normalizeSearchValue(initialQuery));
+
+  useEffect(() => {
+    setSearchValue(initialQuery);
+    setSubmittedQuery(normalizeSearchValue(initialQuery));
+  }, [initialQuery]);
 
   const filteredServices = useMemo(
-    () => services.filter((service) => matchesServiceQuery(service, submittedQuery)),
+    () => services.filter((service) => matchesServiceTitle(service, submittedQuery)),
     [services, submittedQuery],
   );
 
   const handleSearchChange = useCallback((event) => {
-    setSearchValue(event.target.value);
+    const nextValue = event.target.value;
+    setSearchValue(nextValue);
+    if (!nextValue.trim()) {
+      setSubmittedQuery('');
+    }
   }, []);
 
   const handleSearchSubmit = useCallback(

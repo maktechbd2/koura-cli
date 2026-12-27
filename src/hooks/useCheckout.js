@@ -1,7 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
-import { useLocation } from 'react-router-dom';
-import { getCatalogServiceById } from '../components/catalog/catalogRegistry';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { CHECKOUT_CONTENT } from '../components/checkout/checkoutCopy';
 import {
   CHECKOUT_CONTACT_METHODS,
@@ -15,17 +14,19 @@ import {
   getServiceIdFromCartItemId,
   parseCheckoutIsoDate,
 } from '../components/checkout/checkoutData';
-import { selectUser } from '../store/slices/authSlice';
-import { selectCartItems } from '../store/slices/cartSlice';
-import { showSuccessToast } from '../utils/notify';
+import { ROUTES } from '../config';
+import { createBooking } from '../services/bookings';
+import { selectIsAuthenticated, selectUser } from '../store/slices/authSlice';
+import { clearCart, selectCartItems } from '../store/slices/cartSlice';
+import { showSuccessToast, showWarningToast } from '../utils/notify';
 
-const createCheckoutFields = (user) => ({
+const createCheckoutFields = (user, zipCode = '') => ({
   firstName: user?.name ?? '',
   email: user?.email ?? '',
   phone: user?.phone ?? '',
   street: user?.address ?? '',
   city: '',
-  zip: '',
+  zip: zipCode,
 });
 
 const getPrimaryItemImage = (primaryItem) => {
@@ -33,17 +34,19 @@ const getPrimaryItemImage = (primaryItem) => {
     return { src: '', alt: '' };
   }
 
-  const catalogService = getCatalogServiceById(getServiceIdFromCartItemId(primaryItem.id));
   return {
-    src: catalogService?.image ?? '',
+    src: primaryItem.image ?? '',
     alt: primaryItem.title,
   };
 };
 
 const useCheckout = () => {
   const user = useSelector(selectUser);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const cartItems = useSelector(selectCartItems);
   const location = useLocation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
   const bookingFromDate = useMemo(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -53,13 +56,20 @@ const useCheckout = () => {
     () => buildCheckoutDates(bookingFromDate, stripThroughDate),
     [bookingFromDate, stripThroughDate],
   );
-  const [fields, setFields] = useState(() => createCheckoutFields(user));
+  const primaryItem = cartItems[0];
+  const [fields, setFields] = useState(() => createCheckoutFields(user, primaryItem?.zipCode ?? ''));
   const [selectedDateId, setSelectedDateId] = useState('');
   const [selectedTime, setSelectedTime] = useState(CHECKOUT_TIME_SLOTS[0]);
   const [contactMethod, setContactMethod] = useState(CHECKOUT_CONTACT_METHODS.PHONE);
+  const [photos, setPhotos] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!primaryItem?.zipCode) return;
+    setFields((previous) => (previous.zip ? previous : { ...previous, zip: primaryItem.zipCode }));
+  }, [primaryItem?.zipCode]);
 
   const resolvedSelectedDateId = selectedDateId || dates[0]?.id || '';
-  const primaryItem = cartItems[0];
   const orderItems = useMemo(
     () => cartItems.map((item) => ({ ...item, image: getPrimaryItemImage(item) })),
     [cartItems],
@@ -94,10 +104,81 @@ const useCheckout = () => {
     [],
   );
 
-  const handleConfirm = useCallback((event) => {
-    event.preventDefault();
-    showSuccessToast(CHECKOUT_CONTENT.confirmSuccess);
+  const handlePhotosChange = useCallback((event) => {
+    setPhotos(Array.from(event.target.files || []));
   }, []);
+
+  const handleConfirm = useCallback(
+    async (event) => {
+      event.preventDefault();
+
+      if (!isAuthenticated) {
+        showWarningToast('Please sign in to confirm this booking.');
+        navigate(ROUTES.LOGIN, { state: { from: location } });
+        return;
+      }
+
+      if (!primaryItem) {
+        showWarningToast(CHECKOUT_CONTENT.emptyCart);
+        return;
+      }
+
+      if (!fields.firstName.trim() || !fields.email.trim() || !fields.phone.trim()) {
+        showWarningToast('Enter your name, email, and phone number.');
+        return;
+      }
+
+      if (!fields.street.trim() || !fields.city.trim() || !fields.zip.trim()) {
+        showWarningToast('Enter the service street, city, and zip code.');
+        return;
+      }
+
+      setIsSubmitting(true);
+      const result = await createBooking(
+        {
+          serviceId: primaryItem.serviceId || getServiceIdFromCartItemId(primaryItem.id),
+          tier: primaryItem.packageId || 'standard',
+          contactName: fields.firstName.trim(),
+          contactEmail: fields.email.trim(),
+          contactPhone: fields.phone.trim(),
+          streetAddress: fields.street.trim(),
+          city: fields.city.trim(),
+          zipCode: fields.zip.trim(),
+          appointmentDate: resolvedSelectedDateId,
+          appointmentTime: selectedTime,
+          needsMaterials: primaryItem.needsMaterials !== false,
+          recycleOldMaterials: Boolean(primaryItem.recycleOldMaterials),
+          preferredContact: contactMethod,
+          sizeId: primaryItem.sizeId || '',
+          optionId: primaryItem.optionId || '',
+          extraQuantity: primaryItem.extraQuantity || 0,
+        },
+        photos,
+      );
+      setIsSubmitting(false);
+
+      if (result.error) {
+        showWarningToast(result.error);
+        return;
+      }
+
+      dispatch(clearCart());
+      showSuccessToast(CHECKOUT_CONTENT.confirmSuccess);
+      navigate(ROUTES.ORDERS);
+    },
+    [
+      contactMethod,
+      dispatch,
+      fields,
+      isAuthenticated,
+      location,
+      navigate,
+      photos,
+      primaryItem,
+      resolvedSelectedDateId,
+      selectedTime,
+    ],
+  );
 
   const selectedDate = dates.find((date) => date.id === resolvedSelectedDateId) ?? dates[0];
   const monthYearLabel = selectedDate?.monthYear ?? formatCheckoutMonthYear(new Date());
@@ -130,7 +211,10 @@ const useCheckout = () => {
     monthYearLabel,
     contactLabel,
     backPath,
+    photos,
+    isSubmitting,
     handleFieldChange,
+    handlePhotosChange,
     handleConfirm,
     handleSelectDate,
     setSelectedTime,

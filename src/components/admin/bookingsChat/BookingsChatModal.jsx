@@ -18,6 +18,14 @@ const BookingsChatModal = ({ bookingId, onClose }) => {
     inputValue,
     inputRef,
     isCreateOfferOpen,
+    isLoading,
+    isSending,
+    pendingImageFile,
+    pendingImagePreviewUrl,
+    fileInputRef,
+    openImagePicker,
+    handleImageFileChange,
+    clearSelectedImage,
     copy,
     handleInputChange,
     handleSend,
@@ -58,22 +66,33 @@ const BookingsChatModal = ({ bookingId, onClose }) => {
           onClose={onClose}
         />
         <div className={BOOKINGS_CHAT_BODY_CLASS}>
-          <BookingsChatMessages
-            messages={messages}
-            customerName={session.customerName}
-            timestamp={session.timestamp}
-            offer={offer}
-            offerCopy={copy.offerCard}
-            onPayNow={handlePayNow}
-          />
+          {isLoading ? (
+            <p className="px-5 py-8 text-center text-sm text-[#707070]">Loading chat…</p>
+          ) : (
+            <BookingsChatMessages
+              messages={messages}
+              customerName={session.customerName}
+              timestamp={session.timestamp}
+              offer={offer}
+              offerCopy={copy.offerCard}
+              onPayNow={handlePayNow}
+            />
+          )}
           <BookingsChatComposer
             copy={copy}
             inputRef={inputRef}
+            fileInputRef={fileInputRef}
             inputValue={inputValue}
+            pendingImageFile={pendingImageFile}
+            pendingImagePreviewUrl={pendingImagePreviewUrl}
+            isSending={isSending}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             onSend={handleSend}
             onCreateOffer={handleCreateOffer}
+            onOpenImagePicker={openImagePicker}
+            onImageFileChange={handleImageFileChange}
+            onClearSelectedImage={() => clearSelectedImage()}
           />
         </div>
 

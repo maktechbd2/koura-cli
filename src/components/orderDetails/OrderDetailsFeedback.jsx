@@ -18,33 +18,80 @@ import {
   ORDER_DETAILS_FEEDBACK_TITLE_CLASS,
 } from './orderDetailsData';
 
-const OrderDetailsFeedback = memo(({ orderId, copy, onSubmit }) => {
+const OrderDetailsFeedback = memo(({ orderId, copy, existingReview = null, onSubmit }) => {
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState('');
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedReview, setSubmittedReview] = useState(null);
   const reviewFieldId = `order-details-feedback-review-${orderId}`;
+  const activeReview = existingReview || submittedReview;
 
   const handleSubmit = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
-      if (isSubmitted) {
+      if (activeReview || isSubmitting) {
         return;
       }
 
-      const didSubmit = onSubmit?.({ rating, review: review.trim() });
+      const trimmedReview = review.trim();
+      setIsSubmitting(true);
+      const didSubmit = await onSubmit?.({ rating, review: trimmedReview });
+      setIsSubmitting(false);
+
       if (didSubmit === false) {
         return;
       }
 
-      setIsSubmitted(true);
+      setSubmittedReview({
+        rating,
+        comment: trimmedReview,
+      });
     },
-    [isSubmitted, onSubmit, rating, review],
+    [activeReview, isSubmitting, onSubmit, rating, review],
   );
 
-  if (isSubmitted) {
+  if (activeReview) {
+    const activeRating = Number(activeReview.rating) || 0;
+    const activeComment = String(activeReview.comment || '').trim();
+
     return (
       <section className={ORDER_DETAILS_FEEDBACK_CARD_CLASS} aria-live="polite">
-        <p className={ORDER_DETAILS_FEEDBACK_DONE_CLASS}>{copy.submitted}</p>
+        <div className={ORDER_DETAILS_FEEDBACK_SECTION_CLASS}>
+          <div>
+            <p className={ORDER_DETAILS_FEEDBACK_DONE_CLASS}>{copy.submitted}</p>
+            <p className={ORDER_DETAILS_FEEDBACK_SUBTITLE_CLASS}>{copy.submittedSubtitle}</p>
+          </div>
+          <div
+            className={ORDER_DETAILS_FEEDBACK_STARS_CLASS}
+            aria-label={copy.starLabel(activeRating)}
+          >
+            {Array.from({ length: ORDER_DETAILS_FEEDBACK_STAR_COUNT }, (_, index) => {
+              const value = index + 1;
+              const isActive = value <= activeRating;
+
+              return (
+                <span
+                  key={value}
+                  className={
+                    isActive
+                      ? ORDER_DETAILS_FEEDBACK_STAR_ACTIVE_CLASS
+                      : ORDER_DETAILS_FEEDBACK_STAR_IDLE_CLASS
+                  }
+                >
+                  <Star
+                    size={ORDER_DETAILS_FEEDBACK_STAR_SIZE}
+                    fill="currentColor"
+                    strokeWidth={isActive ? 0 : 1.5}
+                    aria-hidden="true"
+                  />
+                </span>
+              );
+            })}
+          </div>
+          {activeComment ? (
+            <p className="text-sm leading-6 text-[#314158]">{activeComment}</p>
+          ) : null}
+        </div>
       </section>
     );
   }
@@ -72,6 +119,7 @@ const OrderDetailsFeedback = memo(({ orderId, copy, onSubmit }) => {
                 <button
                   key={value}
                   type="button"
+                  disabled={isSubmitting}
                   aria-label={copy.starLabel(value)}
                   aria-pressed={isActive}
                   className={`${ORDER_DETAILS_FEEDBACK_STAR_BUTTON_CLASS} ${
@@ -101,14 +149,19 @@ const OrderDetailsFeedback = memo(({ orderId, copy, onSubmit }) => {
             id={reviewFieldId}
             name="review"
             value={review}
+            disabled={isSubmitting}
             placeholder={copy.reviewPlaceholder}
             onChange={(event) => setReview(event.target.value)}
             className={ORDER_DETAILS_FEEDBACK_TEXTAREA_CLASS}
           />
         </div>
 
-        <button type="submit" className={ORDER_DETAILS_FEEDBACK_SUBMIT_CLASS}>
-          {copy.submit}
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className={`${ORDER_DETAILS_FEEDBACK_SUBMIT_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
+        >
+          {isSubmitting ? copy.submitting : copy.submit}
         </button>
       </form>
     </section>

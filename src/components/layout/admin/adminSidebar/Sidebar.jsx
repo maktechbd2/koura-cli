@@ -102,7 +102,7 @@ const Sidebar = ({
   const handleLogout = () => {
     dispatch(logout());
     showSuccessToast('Signed out successfully');
-    setTimeout(() => navigate(ROUTES.LOGIN), SIDEBAR_LOGOUT_REDIRECT_MS);
+    setTimeout(() => navigate(ROUTES.ADMIN_LOGIN), SIDEBAR_LOGOUT_REDIRECT_MS);
   };
 
   if (isCollapsed) {

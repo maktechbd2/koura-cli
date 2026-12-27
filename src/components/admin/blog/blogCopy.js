@@ -2,6 +2,7 @@ export const ADMIN_BLOG_COPY = {
   title: 'Blog Management',
   addButton: 'Add new blog',
   emptyMessage: 'No blog posts yet.',
+  loadingCountLabel: 'Loading posts...',
   edit: 'Edit',
   delete: 'Delete',
   editLabel: (title) => `Edit ${title}`,

@@ -6,6 +6,7 @@ import BookingsTable from './BookingsTable';
 const BookingsView = ({
   copy,
   bookings,
+  isLoading,
   summarySubtitle,
   statusOptions,
   selectedStatusId,
@@ -32,6 +33,7 @@ const BookingsView = ({
     <BookingsTable
       copy={copy}
       bookings={bookings}
+      isLoading={isLoading}
       openActionMenuId={openActionMenuId}
       pagination={pagination}
       onToggleActionMenu={onToggleActionMenu}

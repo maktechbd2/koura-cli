@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { getBubbleCorners, groupMessages } from '../../chat/chatUtils';
+import { ChatMessageImage } from '../../chat/ChatImageComponents';
 import {
   BOOKINGS_CHAT_BUBBLE_MAX_WIDTH_CLASS,
   BOOKINGS_CHAT_BUBBLE_TEXT_CLASS,
@@ -20,7 +21,10 @@ const ReceivedBubbles = ({ messages }) => (
         key={message.id}
         className={`${BOOKINGS_CHAT_RECEIVED_BUBBLE_CLASS} ${BOOKINGS_CHAT_BUBBLE_TEXT_CLASS} ${getBubbleCorners('received', message.position)}`}
       >
-        {message.text}
+        {message.imageUrl ? (
+          <ChatMessageImage src={message.imageUrl} className={message.text ? 'mb-2' : ''} />
+        ) : null}
+        {message.text ? <p>{message.text}</p> : null}
       </div>
     ))}
   </div>
@@ -33,7 +37,10 @@ const SentBubbles = ({ messages }) => (
         key={message.id}
         className={`${BOOKINGS_CHAT_SENT_BUBBLE_CLASS} ${BOOKINGS_CHAT_BUBBLE_TEXT_CLASS} ${getBubbleCorners('sent', message.position)}`}
       >
-        {message.text}
+        {message.imageUrl ? (
+          <ChatMessageImage src={message.imageUrl} className={message.text ? 'mb-2' : ''} />
+        ) : null}
+        {message.text ? <p>{message.text}</p> : null}
       </div>
     ))}
   </div>
@@ -86,7 +93,9 @@ const BookingsChatMessages = ({
         ),
       )}
 
-      <BookingsChatOfferCard offer={offer} copy={offerCopy} onPayNow={onPayNow} />
+      {offer ? (
+        <BookingsChatOfferCard offer={offer} copy={offerCopy} onPayNow={onPayNow} />
+      ) : null}
     </div>
   );
 };

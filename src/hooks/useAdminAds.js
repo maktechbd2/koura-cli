@@ -20,23 +20,33 @@ import {
 import { deleteAdminAd, fetchAdminAds } from '../services/adminAds';
 import { showWarningToast, showSuccessToast } from '../utils/notify';
 
+const cachedAdsPages = new Map();
+
 const useAdminAds = () => {
   const navigate = useNavigate();
-  const [ads, setAds] = useState([]);
-  const [totalAds, setTotalAds] = useState(0);
+  const initialCache = cachedAdsPages.get(ADS_FIRST_PAGE);
+  const [ads, setAds] = useState(() => initialCache?.ads ?? []);
+  const [totalAds, setTotalAds] = useState(() => initialCache?.total ?? 0);
   const [selectedCategoryId, setSelectedCategoryId] = useState(ADS_ALL_FILTER_ID);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState(ADS_ALL_FILTER_ID);
   const [currentPage, setCurrentPage] = useState(ADS_FIRST_PAGE);
   const [pendingDeleteAdId, setPendingDeleteAdId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !initialCache);
 
   useEffect(() => {
     let isActive = true;
+    const cached = cachedAdsPages.get(currentPage);
+
+    if (cached) {
+      setAds(cached.ads);
+      setTotalAds(cached.total);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
 
     const loadAds = async () => {
-      setIsLoading(true);
-
       const result = await fetchAdminAds({
         page: currentPage,
         limit: ADS_PAGE_SIZE,
@@ -47,17 +57,23 @@ const useAdminAds = () => {
       }
 
       if (result.error) {
-        setAds([]);
-        setTotalAds(0);
-        showWarningToast(
-          result.error?.data?.message ??
-            result.error?.message ??
-            ADS_COPY.toasts.loadFailed,
-        );
+        if (!cached) {
+          setAds([]);
+          setTotalAds(0);
+          showWarningToast(
+            result.error?.data?.message ??
+              result.error?.message ??
+              ADS_COPY.toasts.loadFailed,
+          );
+        }
         setIsLoading(false);
         return;
       }
 
+      cachedAdsPages.set(currentPage, {
+        ads: result.ads,
+        total: result.total,
+      });
       setAds(result.ads);
       setTotalAds(result.total);
       setIsLoading(false);
@@ -174,6 +190,7 @@ const useAdminAds = () => {
     const remainingOnPage = ads.filter((ad) => ad.id !== deletedId).length;
     const nextTotal = Math.max(0, totalAds - 1);
 
+    cachedAdsPages.clear();
     setPendingDeleteAdId(null);
     showSuccessToast(ADS_COPY.toasts.deleted);
 

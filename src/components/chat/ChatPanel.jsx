@@ -1,7 +1,9 @@
 import React, { memo, useCallback } from 'react';
-import { Send, ArrowLeft, Trash2 } from 'lucide-react';
+import { Send, ArrowLeft, Trash2, ImagePlus } from 'lucide-react';
 import { useChatPanel } from '../../hooks/useChatPanel';
+import { CHAT_IMAGE_ACCEPT } from '../../services/chat';
 import ChatDeleteModal from './ChatDeleteModal';
+import { ChatMessageImage, ChatPendingImagePreview } from './ChatImageComponents';
 import {
   getInitials,
   formatSidebarTime,
@@ -87,10 +89,15 @@ const ReceivedGroup = memo(({ messages }) => (
         key={msg.id}
         className={`bg-bubble-received px-3.5 py-2 ${getBubbleCorners('received', msg.position)} max-w-[75vw] sm:max-w-[70%] lg:max-w-[65%]`}
       >
-        <div className="flex items-end gap-2">
-          <p className="min-w-0 text-slate-800 text-sm leading-5 tracking-[0.2px] font-poppins wrap-break-word">
-            {msg.text}
-          </p>
+        {msg.imageUrl ? (
+          <ChatMessageImage src={msg.imageUrl} className={msg.text ? 'mb-2' : 'mb-1'} />
+        ) : null}
+        <div className="flex items-end justify-end gap-2">
+          {msg.text ? (
+            <p className="min-w-0 flex-1 text-slate-800 text-sm leading-5 tracking-[0.2px] font-poppins wrap-break-word">
+              {msg.text}
+            </p>
+          ) : null}
           {msg.time && (
             <span className="shrink-0 pb-0.5 text-[10px] leading-none text-gray-400">{msg.time}</span>
           )}
@@ -108,10 +115,15 @@ const SentGroup = memo(({ messages }) => (
         key={msg.id}
         className={`bg-bubble-sent px-3.5 py-2 ${getBubbleCorners('sent', msg.position)} max-w-[75vw] sm:max-w-[70%] lg:max-w-[65%]`}
       >
-        <div className="flex items-end gap-2">
-          <p className="min-w-0 text-slate-800 text-sm leading-5 tracking-[0.2px] font-poppins wrap-break-word">
-            {msg.text}
-          </p>
+        {msg.imageUrl ? (
+          <ChatMessageImage src={msg.imageUrl} className={msg.text ? 'mb-2' : 'mb-1'} />
+        ) : null}
+        <div className="flex items-end justify-end gap-2">
+          {msg.text ? (
+            <p className="min-w-0 flex-1 text-slate-800 text-sm leading-5 tracking-[0.2px] font-poppins wrap-break-word">
+              {msg.text}
+            </p>
+          ) : null}
           {msg.time && (
             <span className="shrink-0 pb-0.5 text-[10px] leading-none text-gray-400">{msg.time}</span>
           )}
@@ -154,9 +166,18 @@ const ChatPanel = memo(({ className = '', style, mode = 'user' }) => {
     handleBackToSidebar,
     isDeleteModalOpen,
     isDeleting,
+    isSending,
+    pendingImageFile,
+    pendingImagePreviewUrl,
+    fileInputRef,
+    openImagePicker,
+    handleImageFileChange,
+    clearSelectedImage,
     handleRequestDelete,
     handleCloseDeleteModal,
     handleConfirmDelete,
+    materialOffer,
+    handlePayMaterialOffer,
   } = useChatPanel(mode);
 
   return (
@@ -292,28 +313,105 @@ const ChatPanel = memo(({ className = '', style, mode = 'user' }) => {
               );
             })
           )}
+          {!isAdmin && materialOffer ? (
+            <article className="mt-2 rounded-xl border border-orange-200 bg-orange-50 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900">Offer Card</h3>
+                  <p className="text-xs text-gray-500">Pending Response</p>
+                </div>
+                <p className="text-xs font-semibold text-gray-700">{materialOffer.bookingId}</p>
+              </div>
+              <table className="mt-3 w-full table-fixed border-collapse text-sm">
+                <thead>
+                  <tr className="text-xs font-semibold text-gray-500">
+                    <th className="w-[58%] py-1 text-left">Item</th>
+                    <th className="w-[20%] py-1 text-center">Qty</th>
+                    <th className="py-1 text-right">Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {materialOffer.lineItems.map((lineItem) => (
+                    <tr key={lineItem.id}>
+                      <td className="py-1.5 pr-2 text-gray-700">{lineItem.item}</td>
+                      <td className="py-1.5 text-center text-gray-700">{lineItem.quantity}</td>
+                      <td className="py-1.5 text-right font-semibold text-gray-900">
+                        {lineItem.costLabel}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="font-bold text-gray-900">
+                    <th className="pt-2 text-left" colSpan={2}>
+                      Total
+                    </th>
+                    <td className="pt-2 text-right">{materialOffer.totalLabel}</td>
+                  </tr>
+                </tfoot>
+              </table>
+              {materialOffer.lineItems.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handlePayMaterialOffer}
+                  className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600"
+                >
+                  Pay Now
+                </button>
+              ) : null}
+            </article>
+          ) : null}
           <div ref={messagesEndRef} aria-hidden="true" />
         </div>
 
         <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 bg-gray-50">
-          <div className="flex gap-3 items-center">
+          <div className="flex gap-2.5 sm:gap-3 items-end">
             <input
-              ref={inputRef}
-              type="text"
-              value={inputValue}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              placeholder="Type a message…"
-              aria-label="Type a message"
-              disabled={!activeRoomId}
-              className="h-13 flex-1 rounded-full bg-white px-5 text-sm tracking-[0.5px] text-slate-800 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.14)] outline-none placeholder-gray-400 transition-shadow focus:outline-none focus:ring-2 focus:ring-brand-orange disabled:opacity-50"
+              ref={fileInputRef}
+              type="file"
+              accept={CHAT_IMAGE_ACCEPT}
+              onChange={handleImageFileChange}
+              className="hidden"
+              aria-label="Upload chat photo"
             />
             <button
               type="button"
+              onClick={openImagePicker}
+              disabled={!activeRoomId || isSending}
+              aria-label="Attach photo"
+              title="Attach photo"
+              className="flex size-13 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-gray-500 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.14)] transition-colors hover:text-brand-orange focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ImagePlus size={20} aria-hidden="true" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <ChatPendingImagePreview
+                previewUrl={pendingImagePreviewUrl}
+                fileName={pendingImageFile?.name}
+                onRemove={() => clearSelectedImage()}
+              />
+              <input
+                ref={inputRef}
+                type="text"
+                value={inputValue}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                placeholder="Type a message…"
+                aria-label="Type a message"
+                disabled={!activeRoomId || isSending}
+                className="h-13 w-full rounded-full bg-white px-5 text-sm tracking-[0.5px] text-slate-800 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.14)] outline-none placeholder-gray-400 transition-shadow focus:outline-none focus:ring-2 focus:ring-brand-orange disabled:opacity-50"
+              />
+            </div>
+            <button
+              type="button"
               onClick={handleSend}
-              disabled={!inputValue.trim() || !activeRoomId}
+              disabled={(!inputValue.trim() && !pendingImageFile) || !activeRoomId || isSending}
               aria-label="Send message"
-              className="flex size-13 shrink-0 cursor-pointer flex-col items-center justify-center rounded-full bg-white text-gray-400 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.14)] transition-colors hover:text-brand-orange focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:cursor-not-allowed disabled:opacity-40"
+              className={`flex size-13 shrink-0 cursor-pointer flex-col items-center justify-center rounded-full bg-white shadow-[0px_2px_8px_0px_rgba(0,0,0,0.14)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:cursor-not-allowed disabled:opacity-40 ${
+                (inputValue.trim() || pendingImageFile) && activeRoomId && !isSending
+                  ? 'text-[#FB6500] hover:text-[#e05a00]'
+                  : 'text-gray-400 hover:text-[#FB6500]'
+              }`}
             >
               <Send size={18} aria-hidden="true" />
               <span className="text-[10px] font-semibold tracking-[0.5px] leading-none mt-0.5 select-none">

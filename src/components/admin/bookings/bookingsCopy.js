@@ -34,6 +34,8 @@ export const BOOKINGS_COPY = {
     next: 'Next',
   },
   emptyResults: 'No bookings found for this status.',
+  loadingSubtitle: 'Loading orders...',
+  loadingResults: 'Loading bookings...',
   toasts: {
     seeDetails: 'Opening booking details.',
     chatWithCustomer: 'Opening customer chat.',

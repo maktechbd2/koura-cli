@@ -77,7 +77,7 @@
 .orders-grid {
   margin-top: 12px;
   gap: 20px;
-  align-items: stretch;
+  align-items: start;
 }
 .order-card {
   border-color: var(--home-border);

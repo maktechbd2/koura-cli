@@ -31,6 +31,7 @@ import {
   getOrderActionsRowClass,
   getOrderTextActionClass,
 } from './ordersData';
+import OrderOfferCard from './OrderOfferCard';
 
 const getPaymentTextClass = (kind) =>
   ORDER_PAYMENT_TEXT_CLASS[kind] ?? ORDER_PAYMENT_TEXT_CLASS[ORDER_PAYMENT_KIND.PENDING_REVIEW];
@@ -140,14 +141,14 @@ const OrderCardActions = memo(
         ) : null}
 
         {actionKeys.includes(ORDER_ACTION.PAY_NOW) ? (
-          <button type="button" onClick={onPayNow} className={payClass}>
+          <button type="button" onClick={() => onPayNow(order)} className={payClass}>
             <CreditCard size={ORDER_ACTION_ICON_SIZE} aria-hidden="true" />
             {actions.payNow}
           </button>
         ) : null}
 
         {actionKeys.includes(ORDER_ACTION.CANCEL_BOOKING) ? (
-          <button type="button" onClick={onCancelBooking} className={cancelClass}>
+          <button type="button" onClick={() => onCancelBooking(order)} className={cancelClass}>
             {actions.cancelBooking}
           </button>
         ) : null}
@@ -155,7 +156,7 @@ const OrderCardActions = memo(
         {actionKeys.includes(ORDER_ACTION.DOWNLOAD) ? (
           <button
             type="button"
-            onClick={onDownload}
+            onClick={() => onDownload(order)}
             aria-label={actions.download}
             className={ORDER_ACTION_DOWNLOAD_CLASS}
           >
@@ -176,9 +177,10 @@ const OrderCard = memo(
   ({ order, labels, actions, onViewDetails, onPayNow, onCancelBooking, onDownload }) => (
     <article className={`order-card ${ORDER_CARD_CLASS}`}>
       <OrderCardHero order={order} />
-      <div className="order-card-body flex flex-1 flex-col p-5">
+      <div className="order-card-body flex flex-col p-5">
         <OrderCardMeta order={order} labels={labels} />
         <OrderCardPayment order={order} labels={labels} />
+        <OrderOfferCard order={order} />
         <OrderCardActions
           order={order}
           status={order.status}

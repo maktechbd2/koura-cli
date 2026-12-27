@@ -33,6 +33,7 @@ const BookingDetailsNotFound = ({ copy }) => (
 const BookingDetailsView = ({
   copy,
   booking,
+  isLoading,
   chatBookingId,
   isAddMaterialOpen,
   onChatWithCustomer,
@@ -41,6 +42,14 @@ const BookingDetailsView = ({
   onCloseAddMaterial,
   onAddMaterial,
 }) => {
+  if (isLoading) {
+    return (
+      <div className={BOOKING_DETAILS_PAGE_CLASS}>
+        <p className="text-sm text-[#62748e]">Loading booking...</p>
+      </div>
+    );
+  }
+
   if (!booking) {
     return <BookingDetailsNotFound copy={copy} />;
   }

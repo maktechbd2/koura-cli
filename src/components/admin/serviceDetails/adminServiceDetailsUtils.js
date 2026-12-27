@@ -2,9 +2,6 @@ import { getCatalogServiceDetails } from '../../serviceDetails/serviceDetailsDat
 import {
   ADMIN_SERVICE_DETAILS_ASSETS,
   ADMIN_SERVICE_DETAILS_GALLERY_THUMB_COUNT,
-  ADMIN_SERVICE_DETAILS_RATING_DISTRIBUTION,
-  ADMIN_SERVICE_DETAILS_RATING_SUMMARY,
-  ADMIN_SERVICE_DETAILS_REVIEWS,
 } from './adminServiceDetailsData';
 
 const LIGHTING_CATALOG_TITLE = 'Lighting';
@@ -115,8 +112,8 @@ export const getAdminServiceDetailsById = (serviceId) => {
   return {
     ...catalogDetails,
     gallery: buildAdminServiceGalleryImages(catalogDetails.service),
-    ratingSummary: ADMIN_SERVICE_DETAILS_RATING_SUMMARY,
-    ratingDistribution: ADMIN_SERVICE_DETAILS_RATING_DISTRIBUTION,
-    reviews: ADMIN_SERVICE_DETAILS_REVIEWS,
+    ratingSummary: buildRatingSummaryFromApi(0, 0),
+    ratingDistribution: buildEmptyRatingDistribution(),
+    reviews: [],
   };
 };

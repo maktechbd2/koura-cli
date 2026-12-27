@@ -71,6 +71,7 @@ export const LANDING_CONTENT = {
       'Stay updated with our latest cleaning tips, service updates, and helpful articles on maintaining a spotless home.',
     company: 'Company',
     about: 'About Us',
+    dashboardSignIn: 'Dashboard Sign-In',
     services: 'Services',
     blog: 'Blog',
     knowMore: 'Know More',

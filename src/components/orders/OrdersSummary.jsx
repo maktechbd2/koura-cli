@@ -35,7 +35,7 @@ const buildSummaryItems = (copy, summary) => [
   },
 ];
 
-const OrdersSummaryCard = memo(({ id, label, value, Icon }) => (
+const OrdersSummaryCard = memo(({ id, label, value, Icon, isLoading = false }) => (
   <div className={`orders-summary-card ${ORDER_SUMMARY_CARD_CLASS}`}>
     <span
       className={`flex size-11 items-center justify-center rounded-xl ${ORDER_SUMMARY_ICON_WRAP[id]}`}
@@ -43,7 +43,14 @@ const OrdersSummaryCard = memo(({ id, label, value, Icon }) => (
       <Icon size={ORDER_SUMMARY_ICON_SIZE} aria-hidden="true" />
     </span>
     <div>
-      <p className={`text-2xl font-bold leading-8 ${ORDER_SUMMARY_VALUE_CLASS[id]}`}>{value}</p>
+      {isLoading ? (
+        <div
+          aria-hidden="true"
+          className="my-1 h-6 w-10 animate-pulse rounded bg-[#e2e8f0]"
+        />
+      ) : (
+        <p className={`text-2xl font-bold leading-8 ${ORDER_SUMMARY_VALUE_CLASS[id]}`}>{value}</p>
+      )}
       <p className="text-xs font-medium text-[#62748e]">{label}</p>
     </div>
   </div>
@@ -51,13 +58,13 @@ const OrdersSummaryCard = memo(({ id, label, value, Icon }) => (
 
 OrdersSummaryCard.displayName = 'OrdersSummaryCard';
 
-const OrdersSummary = memo(({ copy, summary }) => {
+const OrdersSummary = memo(({ copy, summary, isLoading = false }) => {
   const items = buildSummaryItems(copy, summary);
 
   return (
     <div className={`orders-summary ${ORDER_SUMMARY_GRID_CLASS}`}>
       {items.map((item) => (
-        <OrdersSummaryCard key={item.id} {...item} />
+        <OrdersSummaryCard key={item.id} {...item} isLoading={isLoading} />
       ))}
     </div>
   );

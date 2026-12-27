@@ -51,7 +51,11 @@ const ServiceDetailsView = memo(
   }) => {
     const variantSelector = useVariantSelector({ sizes, options, packages });
     const displayPackages = variantSelector.displayPackages;
-    const booking = useServiceBooking(service, displayPackages, { additionalFeatures });
+    const booking = useServiceBooking(service, displayPackages, {
+      additionalFeatures,
+      selectedVariantId: variantSelector.selectedId,
+      variantKind: variantSelector.kind,
+    });
     const handleAddService = useAddService();
     const showFlooringCalculator = hasFlooringCalculator(service);
     const showCountertopCalculator = hasCountertopCalculator(service);
@@ -148,12 +152,13 @@ const ServiceDetailsView = memo(
                   recycleOldMaterials={booking.recycleOldMaterials}
                   recycleSurcharge={booking.recycleSurcharge}
                   isZipPanelOpen={booking.isZipPanelOpen}
+                  showConfirmButton={!booking.needsMaterials}
                   onNeedMaterials={booking.handleNeedMaterials}
                   onHaveMaterials={booking.handleHaveMaterials}
                   onToggleRecycle={booking.handleToggleRecycle}
                   onConfirmJob={booking.handleConfirmJob}
                 />
-                {booking.isZipPanelOpen ? (
+                {booking.needsMaterials && booking.isZipPanelOpen ? (
                   <div className="service-detail-location">
                     <ServiceZipPanel
                       zipCode={booking.zipCode}
@@ -168,6 +173,15 @@ const ServiceDetailsView = memo(
                     selectedContactMethod={booking.selectedContactMethod}
                     onSelectContactMethod={booking.handleSelectContactMethod}
                   />
+                ) : null}
+                {booking.needsMaterials && booking.canConfirmNeedMaterials ? (
+                  <button
+                    type="button"
+                    onClick={booking.handleConfirmJob}
+                    className="service-confirm-button"
+                  >
+                    {SERVICE_DETAILS_CONTENT.booking.confirmMaterial}
+                  </button>
                 ) : null}
               </section>
             </section>

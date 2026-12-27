@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { ADMIN_SERVICE_DETAILS_COPY } from '../components/admin/serviceDetails/adminServiceDetailsCopy';
 import { buildAdminServiceDetailsViewModel } from '../components/admin/serviceDetails/adminServiceDetailsUtils';
 import { fetchAdminServiceById } from '../services/adminServices';
+import { fetchServiceReviews } from '../services/reviews';
 import { showWarningToast } from '../utils/notify';
 
 const useAdminServiceDetails = () => {
@@ -22,7 +23,10 @@ const useAdminServiceDetails = () => {
     const loadDetails = async () => {
       setIsLoading(true);
 
-      const { details: nextDetails, error } = await fetchAdminServiceById(serviceId);
+      const [{ details: nextDetails, error }, reviewsResult] = await Promise.all([
+        fetchAdminServiceById(serviceId),
+        fetchServiceReviews({ serviceId, page: 1, limit: 50 }),
+      ]);
 
       if (!isActive) {
         return;
@@ -40,7 +44,16 @@ const useAdminServiceDetails = () => {
         return;
       }
 
-      setDetails(buildAdminServiceDetailsViewModel(nextDetails));
+      const mergedDetails = reviewsResult.error
+        ? nextDetails
+        : {
+            ...nextDetails,
+            ratingSummary: reviewsResult.ratingSummary,
+            ratingDistribution: reviewsResult.ratingDistribution,
+            reviews: reviewsResult.reviews,
+          };
+
+      setDetails(buildAdminServiceDetailsViewModel(mergedDetails));
       setIsLoading(false);
     };
 

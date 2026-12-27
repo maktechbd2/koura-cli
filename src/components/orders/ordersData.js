@@ -1,5 +1,3 @@
-import { LANDING_ASSET_PATH } from '../home/landingData';
-
 export const ORDER_FILTER = {
   ALL: 'all',
   PENDING_REVIEW: 'pending-review',
@@ -51,9 +49,9 @@ export const ORDER_FILTER_IDLE =
 export const ORDER_FILTER_ACTIVE =
   'shrink-0 cursor-pointer whitespace-nowrap rounded-xl bg-[#0f172b] px-3 py-1.5 text-xs font-medium text-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-[426px]:px-4 min-[426px]:py-2 min-[426px]:text-sm';
 export const ORDER_COUNT_CLASS = 'mt-6 text-sm text-[#62748e]';
-export const ORDER_GRID_CLASS = 'mt-5 grid gap-5 lg:grid-cols-2';
+export const ORDER_GRID_CLASS = 'mt-5 grid items-start gap-5 lg:grid-cols-2';
 export const ORDER_CARD_CLASS =
-  'flex h-full flex-col overflow-hidden rounded-2xl border border-[#f1f5f9] bg-white shadow-sm';
+  'flex flex-col overflow-hidden rounded-2xl border border-[#f1f5f9] bg-white shadow-sm';
 export const ORDER_EMPTY_CLASS =
   'mt-5 rounded-2xl border border-[#e2e8f0] bg-white p-10 text-center text-[#62748e]';
 
@@ -230,110 +228,7 @@ export const ORDER_ACTIVE_STATUSES = [
   ORDER_STATUS.IN_PROGRESS,
 ];
 
-export const ORDER_ITEMS = [
-  {
-    id: 'ord-2024-001',
-    orderId: 'ORD-2024-001',
-    title: 'Electrical Panel Upgrade',
-    category: 'Electrical · Panel & Wiring',
-    image: `${LANDING_ASSET_PATH}/service-electrical.png`,
-    imageAlt: 'Electrician working on a residential electrical panel',
-    status: ORDER_STATUS.PAYMENT_REQUIRED,
-    tier: ORDER_TIER.PREMIUM,
-    bookedOn: 'Aug 15, 2026',
-    appointment: 'Sep 05, 2026',
-    isAppointmentHighlighted: true,
-    duration: '3–4 hours',
-    materialPayment: { kind: ORDER_PAYMENT_KIND.DUE, label: 'Due: $185' },
-    serviceCostLabel: 'Service Cost',
-    serviceCost: 'From $320',
-  },
-  {
-    id: 'ord-2024-002',
-    orderId: 'ORD-2024-002',
-    title: 'Bathroom Tile Installation',
-    category: 'Flooring · Tile & Stone',
-    image: `${LANDING_ASSET_PATH}/article-repairs.png`,
-    imageAlt: 'Technician installing bathroom tiles',
-    status: ORDER_STATUS.TECHNICIAN_ASSIGNED,
-    tier: ORDER_TIER.STANDARD,
-    bookedOn: 'Aug 15, 2026',
-    appointment: 'Sep 05, 2026',
-    isAppointmentHighlighted: true,
-    duration: '3–4 hours',
-    materialPayment: { kind: ORDER_PAYMENT_KIND.PAID, label: '✓ Paid $420' },
-    serviceCostLabel: 'Service Cost',
-    serviceCost: '$280',
-  },
-  {
-    id: 'ord-2024-003',
-    orderId: 'ORD-2024-003',
-    title: 'Ceiling Fan Installation',
-    category: 'Electrical · Lighting',
-    image: `${LANDING_ASSET_PATH}/article-electrical.png`,
-    imageAlt: 'Ceiling fan installation in a living room',
-    status: ORDER_STATUS.PENDING_REVIEW,
-    tier: ORDER_TIER.STANDARD,
-    bookedOn: 'Aug 10, 2026',
-    appointment: 'Sep 10, 2026',
-    isAppointmentHighlighted: true,
-    duration: '1.5–2 hours',
-    materialPayment: { kind: ORDER_PAYMENT_KIND.PENDING_REVIEW, label: 'Pending review' },
-    serviceCostLabel: 'Service Cost',
-    serviceCost: 'From $145',
-  },
-  {
-    id: 'ord-2024-004',
-    orderId: 'ORD-2024-004',
-    title: 'Kitchen Cabinet Assembly',
-    category: 'Carpentry · Cabinet & Shelving',
-    image: `${LANDING_ASSET_PATH}/article-maintenance.png`,
-    imageAlt: 'Kitchen cabinet assembly in progress',
-    status: ORDER_STATUS.COMPLETED,
-    tier: ORDER_TIER.PREMIUM,
-    bookedOn: 'Aug 05, 2026',
-    appointment: 'Aug 12, 2026',
-    isAppointmentHighlighted: false,
-    duration: '3–4 hours',
-    materialPayment: { kind: ORDER_PAYMENT_KIND.PAID, label: '✓ Paid $260' },
-    serviceCostLabel: 'Service Cost',
-    serviceCost: 'From $450',
-  },
-  {
-    id: 'ord-2024-005',
-    orderId: 'ORD-2024-005',
-    title: 'AC Unit Installation',
-    category: 'HVAC · Air Conditioning',
-    image: `${LANDING_ASSET_PATH}/article-winter.png`,
-    imageAlt: 'Technician installing an air conditioning unit',
-    status: ORDER_STATUS.IN_PROGRESS,
-    tier: ORDER_TIER.PREMIUM,
-    bookedOn: 'Aug 08, 2026',
-    appointment: 'Aug 18, 2026',
-    isAppointmentHighlighted: false,
-    duration: '3–5 hours',
-    materialPayment: { kind: ORDER_PAYMENT_KIND.PAID, label: '✓ Paid $340' },
-    serviceCostLabel: 'Service Cost',
-    serviceCost: 'From $520',
-  },
-  {
-    id: 'ord-2024-006',
-    orderId: 'ORD-2024-006',
-    title: 'Garden Fence Repair',
-    category: 'Outdoor · Fence & Gate',
-    image: `${LANDING_ASSET_PATH}/article-winter.png`,
-    imageAlt: 'Fence repair along a residential garden',
-    status: ORDER_STATUS.CANCELLED,
-    tier: ORDER_TIER.STANDARD,
-    bookedOn: 'Aug 05, 2026',
-    appointment: 'Aug 12, 2026',
-    isAppointmentHighlighted: false,
-    duration: '2–3 hours',
-    materialPayment: { kind: ORDER_PAYMENT_KIND.PENDING_REVIEW, label: 'Cancelled' },
-    serviceCostLabel: 'Service Cost',
-    serviceCost: 'From $210',
-  },
-];
+export const ORDER_ITEMS = [];
 
 export const filterOrders = (orders, selectedFilter) => {
   if (selectedFilter === ORDER_FILTER.ALL) {

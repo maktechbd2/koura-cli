@@ -13,11 +13,13 @@ import {
   OVERVIEW_CHART_COLORS,
   OVERVIEW_CHART_CONTAINER_CLASS,
   OVERVIEW_CHART_LAYOUT,
-  OVERVIEW_CHART_MAX_VALUE,
-  OVERVIEW_CHART_Y_TICKS,
   OVERVIEW_CHART_ZOOM_BADGE_CLASS,
 } from './overviewData';
-import { formatRevenueYAxisTick, formatZoomPercentage } from './overviewChartUtils';
+import {
+  buildRevenueYAxisScale,
+  formatRevenueYAxisTick,
+  formatZoomPercentage,
+} from './overviewChartUtils';
 import RevenueChartHighlight from './RevenueChartHighlight';
 
 const HiddenTooltip = () => null;
@@ -32,6 +34,8 @@ const RevenueChart = ({ months, chartCopy }) => {
     () => visibleMonths.find((month) => month.highlighted) ?? null,
     [visibleMonths],
   );
+
+  const yAxisScale = useMemo(() => buildRevenueYAxisScale(months), [months]);
 
   const activePoint = hoveredPoint ?? defaultHighlightedPoint;
 
@@ -98,13 +102,13 @@ const RevenueChart = ({ months, chartCopy }) => {
             />
 
             <YAxis
-              domain={[0, OVERVIEW_CHART_MAX_VALUE]}
-              ticks={OVERVIEW_CHART_Y_TICKS}
+              domain={[0, yAxisScale.max]}
+              ticks={yAxisScale.ticks}
               tickFormatter={formatRevenueYAxisTick}
               axisLine={false}
               tickLine={false}
               tickMargin={8}
-              width={40}
+              width={48}
               tick={{ fill: '#9ca3af', fontSize: 12 }}
             />
 

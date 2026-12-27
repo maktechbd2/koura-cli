@@ -144,6 +144,12 @@
   width: 100%;
   min-width: 0;
 }
+.service-detail-next-step > .service-confirm-button {
+  margin-top: 16px;
+  padding: 13px 18px;
+  border-radius: 8px;
+  font-size: 15px;
+}
 .service-detail-inclusions {
   align-items: start;
 }

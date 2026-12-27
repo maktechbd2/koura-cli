@@ -36,7 +36,12 @@ const BookingsTableRow = ({
       {formatServiceCost(booking.serviceCost)}
     </td>
     <td className={BOOKINGS_TABLE_CELL_CLASS}>
-      <BookingsMaterialCell material={booking.material} copy={copy} />
+      <BookingsMaterialCell
+        material={booking.material}
+        copy={copy}
+        materialAmount={booking.materialAmount}
+        hasMaterialOffer={booking.hasMaterialOffer}
+      />
     </td>
     <td className={BOOKINGS_TABLE_PREFERRED_CONTACT_CELL_CLASS}>
       {copy.preferredContact[booking.preferredContact]}

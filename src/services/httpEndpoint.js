@@ -68,8 +68,18 @@ export const API_ENDPOINTS = {
   },
 
   ORDERS: {
-    LIST: "/orders",
-    BY_ID: (id) => `/orders/${id}`,
+    LIST: "/api/bookings",
+    BY_ID: (id) => `/api/bookings/${id}`,
+  },
+
+  BOOKINGS: {
+    LIST: "/api/bookings",
+    ADMIN_LIST: "/api/bookings/admin",
+    BY_ID: (id) => `/api/bookings/${id}`,
+    CANCEL: (id) => `/api/bookings/${id}/cancel`,
+    PAY: (id) => `/api/bookings/${id}/pay`,
+    STATUS: (id) => `/api/bookings/${id}/status`,
+    MATERIALS: (id) => `/api/bookings/${id}/materials`,
   },
 
   EMAILS: {
@@ -84,6 +94,12 @@ export const API_ENDPOINTS = {
   BLOG: {
     LIST: "/api/blogs",
     BY_ID: (id) => `/api/blogs/${id}`,
+  },
+
+  REVIEWS: {
+    LIST: "/api/reviews",
+    ADMIN_LIST: "/api/reviews/admin",
+    BY_ID: (id) => `/api/reviews/${id}`,
   },
 
   JOBS: {
@@ -106,6 +122,10 @@ export const API_ENDPOINTS = {
 
   ADMIN: {
     STATS: "/admin/stats",
+  },
+
+  DASHBOARD: {
+    OVERVIEW: "/api/dashboard/overview",
   },
 };
 

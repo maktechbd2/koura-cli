@@ -14,7 +14,6 @@ import {
   LOGIN_FIELD_CLASS,
   LOGIN_FOOTER_NOTE_CLASS,
   LOGIN_FORM_CARD_CLASS,
-  LOGIN_FORM_ERROR_CLASS,
   LOGIN_FORM_PANEL_CLASS,
   LOGIN_FORM_FIELDS_CLASS,
   LOGIN_FORM_SUBTITLE_CLASS,
@@ -38,14 +37,18 @@ import {
   LOGIN_ERROR_TEXT_CLASS,
 } from './loginData';
 
-const LoginHeroPanel = ({ copy }) => (
+const LoginHeroPanel = ({ copy, isDashboardPortal = false }) => (
   <section className={LOGIN_HERO_CLASS} aria-label={copy.hero.eyebrow}>
     <div className={LOGIN_HERO_GLOW_CLASS} aria-hidden="true" />
     <div className={LOGIN_HERO_GLOW_SECONDARY_CLASS} aria-hidden="true" />
     <div>
       <p className={LOGIN_HERO_EYEBROW_CLASS}>{copy.hero.eyebrow}</p>
-      <h1 className={LOGIN_HERO_TITLE_CLASS}>{copy.hero.title}</h1>
-      <p className={LOGIN_HERO_DESCRIPTION_CLASS}>{copy.hero.description}</p>
+      <h1 className={LOGIN_HERO_TITLE_CLASS}>
+        {isDashboardPortal ? copy.hero.dashboardTitle : copy.hero.title}
+      </h1>
+      <p className={LOGIN_HERO_DESCRIPTION_CLASS}>
+        {isDashboardPortal ? copy.hero.dashboardDescription : copy.hero.description}
+      </p>
       <ul className={LOGIN_FEATURE_LIST_CLASS}>
         {LOGIN_FEATURES.map(({ id, icon: Icon, label }) => (
           <li key={id} className={LOGIN_FEATURE_ITEM_CLASS}>
@@ -240,6 +243,7 @@ const LoginCreateAccountFields = ({
 
 const LoginFormPanel = ({
   copy,
+  isDashboardPortal = false,
   authMode,
   name,
   phone,
@@ -260,17 +264,26 @@ const LoginFormPanel = ({
   onForgotPassword,
   onSubmit,
 }) => {
-
-  const isCreateMode = authMode === LOGIN_AUTH_MODES.CREATE_ACCOUNT;
-  const title = isCreateMode ? copy.form.createTitle : copy.form.title;
-  const subtitle = isCreateMode ? copy.form.createSubtitle : copy.form.subtitle;
+  const isCreateMode = !isDashboardPortal && authMode === LOGIN_AUTH_MODES.CREATE_ACCOUNT;
+  const title = isCreateMode
+    ? copy.form.createTitle
+    : isDashboardPortal
+      ? copy.form.dashboardTitle
+      : copy.form.title;
+  const subtitle = isCreateMode
+    ? copy.form.createSubtitle
+    : isDashboardPortal
+      ? copy.form.dashboardSubtitle
+      : copy.form.subtitle;
   const submitLabel = isLoading
     ? isCreateMode
       ? copy.form.creating
       : copy.form.submitting
     : isCreateMode
       ? copy.form.createSubmit
-      : copy.form.submit;
+      : isDashboardPortal
+        ? copy.form.dashboardSubmit
+        : copy.form.submit;
 
   return (
     <section className={LOGIN_FORM_PANEL_CLASS} aria-label={title}>
@@ -348,12 +361,14 @@ const LoginFormPanel = ({
           </div>
         </form>
 
-        <LoginModeSwitch
-          copy={copy}
-          isCreateMode={isCreateMode}
-          onSwitchToCreateAccount={onSwitchToCreateAccount}
-          onSwitchToLogin={onSwitchToLogin}
-        />
+        {!isDashboardPortal ? (
+          <LoginModeSwitch
+            copy={copy}
+            isCreateMode={isCreateMode}
+            onSwitchToCreateAccount={onSwitchToCreateAccount}
+            onSwitchToLogin={onSwitchToLogin}
+          />
+        ) : null}
 
         <p className={LOGIN_FOOTER_NOTE_CLASS}>
           {copy.footerNote(new Date().getFullYear(), APP_CONFIG.NAME)}
@@ -365,7 +380,7 @@ const LoginFormPanel = ({
 
 const LoginView = (props) => (
   <div className={LOGIN_SHELL_CLASS}>
-    <LoginHeroPanel copy={props.copy} />
+    <LoginHeroPanel copy={props.copy} isDashboardPortal={props.isDashboardPortal} />
     <LoginFormPanel {...props} />
   </div>
 );

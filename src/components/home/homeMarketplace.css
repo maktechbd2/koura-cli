@@ -52,10 +52,10 @@
 .home-marketplace header form > div > div:last-child {
   border-radius: 0 4px 4px 0;
 }
-.home-marketplace header form button {
+.home-marketplace header form button[type='submit'] {
   width: 46px;
 }
-.home-marketplace header form button svg {
+.home-marketplace header form button[type='submit'] svg {
   width: 22px;
   height: 22px;
 }

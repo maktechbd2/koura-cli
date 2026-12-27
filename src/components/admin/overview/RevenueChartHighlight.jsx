@@ -14,19 +14,21 @@ import {
 } from './overviewChartUtils';
 
 const RevenueChartTooltip = ({ point, chartWidth }) => {
+  const tooltipWidth = Math.max(OVERVIEW_CHART_TOOLTIP.width, 150);
   const tooltipX = clampTooltipX(
     point.x,
-    OVERVIEW_CHART_TOOLTIP.width,
+    tooltipWidth,
     chartWidth,
-    OVERVIEW_CHART_TOOLTIP.offsetX,
+    tooltipWidth / 2,
   );
+  const tooltipY = Math.max(4, point.y - OVERVIEW_CHART_TOOLTIP.offsetY);
 
   return (
     <g aria-label={`${formatRevenueTooltipMonth(point)} revenue`}>
       <foreignObject
         x={tooltipX}
-        y={point.y - OVERVIEW_CHART_TOOLTIP.offsetY}
-        width={OVERVIEW_CHART_TOOLTIP.width}
+        y={tooltipY}
+        width={tooltipWidth}
         height={OVERVIEW_CHART_TOOLTIP.height}
       >
         <div

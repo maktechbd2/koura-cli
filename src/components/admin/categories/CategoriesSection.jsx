@@ -15,10 +15,24 @@ const LEADING_PLUS_PREFIX = /^\+\s*/;
 
 const getVisibleAddLabel = (addLabel) => addLabel.replace(LEADING_PLUS_PREFIX, '');
 
+const SKELETON_CHIP_WIDTHS = ['w-28', 'w-36', 'w-24', 'w-32', 'w-28', 'w-40'];
+
+const CategoriesSectionSkeleton = () => (
+  <div className={CATEGORIES_CHIPS_CLASS} aria-busy="true" aria-label="Loading items">
+    {SKELETON_CHIP_WIDTHS.map((widthClass, index) => (
+      <div
+        key={index}
+        className={`h-10 ${widthClass} animate-pulse rounded-lg bg-[#e5e7eb]`}
+      />
+    ))}
+  </div>
+);
+
 const CategoriesSection = ({
   title,
   addLabel,
   items,
+  isLoading = false,
   emptyLabel,
   selectedItemId,
   getDeleteLabel,
@@ -43,7 +57,9 @@ const CategoriesSection = ({
 
     <div className={CATEGORIES_DIVIDER_CLASS} aria-hidden="true" />
 
-    {items.length === 0 ? (
+    {isLoading ? (
+      <CategoriesSectionSkeleton />
+    ) : items.length === 0 ? (
       <p className={CATEGORIES_EMPTY_CLASS}>{emptyLabel}</p>
     ) : (
       <div className={CATEGORIES_CHIPS_CLASS}>

@@ -9,6 +9,7 @@ const BlogView = ({
   copy = ADMIN_BLOG_COPY,
   postsCountLabel,
   posts,
+  isLoading = false,
   pagination,
   deletePostTitle,
   isDeleteModalOpen = false,
@@ -30,6 +31,7 @@ const BlogView = ({
     <BlogPostGrid
       copy={copy}
       posts={posts}
+      isLoading={isLoading}
       onEditPost={onEditPost}
       onDeletePost={onDeletePost}
     />

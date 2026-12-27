@@ -23,6 +23,8 @@ export const CUSTOMERS_COPY = {
     next: 'Next',
   },
   emptyResults: 'No customers found for this status.',
+  loadingSubtitle: 'Loading customers...',
+  loadingResults: 'Loading customers...',
   toasts: {
     seeDetails: 'Opening customer details.',
     statusUpdated: 'Customer status updated.',

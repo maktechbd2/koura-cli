@@ -114,6 +114,7 @@ export const BOOKINGS_STATUS_OPTIONS = [
   { id: 'technician-assigned', label: 'Technician Assigned' },
   { id: 'work-in-progress', label: 'Work In Progress' },
   { id: 'completed', label: 'Completed' },
+  { id: 'cancelled', label: 'Cancelled' },
 ];
 
 export const BOOKINGS_STATUS_STYLES = {
@@ -137,6 +138,10 @@ export const BOOKINGS_STATUS_STYLES = {
     label: 'Completed',
     badgeClass: 'bg-[#dcfce7] text-[#15803d]',
   },
+  cancelled: {
+    label: 'Cancelled',
+    badgeClass: 'bg-[#fee2e2] text-[#b91c1c]',
+  },
 };
 
 export const BOOKINGS_ACTION_STATUS_OPTIONS = [
@@ -145,107 +150,7 @@ export const BOOKINGS_ACTION_STATUS_OPTIONS = [
   'technician-assigned',
   'work-in-progress',
   'completed',
+  'cancelled',
 ];
 
-export const BOOKINGS_SEED = [
-  {
-    id: 'BK-001',
-    customer: 'Albert Flores',
-    serviceName: 'Ceiling Light Installation',
-    serviceCategory: 'Lighting',
-    serviceCost: 100,
-    material: 'required',
-    preferredContact: 'chat',
-    statusId: 'new',
-  },
-  {
-    id: 'BK-002',
-    customer: 'Marvin McKinney',
-    serviceName: 'LED Light Upgrades',
-    serviceCategory: 'Security',
-    serviceCost: 200,
-    material: 'none',
-    preferredContact: 'na',
-    statusId: 'new',
-  },
-  {
-    id: 'BK-003',
-    customer: 'Dianne Russell',
-    serviceName: 'Flood Lights',
-    serviceCategory: 'Closets',
-    serviceCost: 500,
-    material: 'required',
-    preferredContact: 'email',
-    statusId: 'material-paid',
-  },
-  {
-    id: 'BK-004',
-    customer: 'Cameron Williamson',
-    serviceName: 'Garage Exterior Lights',
-    serviceCategory: 'Fence',
-    serviceCost: 400,
-    material: 'required',
-    preferredContact: 'phone',
-    statusId: 'material-paid',
-  },
-  {
-    id: 'BK-005',
-    customer: 'Robert Fox',
-    serviceName: 'Fixture Installation',
-    serviceCategory: 'Deck',
-    serviceCost: 200,
-    material: 'required',
-    preferredContact: 'email',
-    statusId: 'material-paid',
-  },
-  {
-    id: 'BK-006',
-    customer: 'Jane Cooper',
-    serviceName: 'Pendant Light Installation',
-    serviceCategory: 'Basement',
-    serviceCost: 100,
-    material: 'required',
-    preferredContact: 'chat',
-    statusId: 'material-paid',
-  },
-  {
-    id: 'BK-007',
-    customer: 'Brooklyn Simmons',
-    serviceName: 'Motion Sensor Lights',
-    serviceCategory: 'Appliances',
-    serviceCost: 299,
-    material: 'none',
-    preferredContact: 'na',
-    statusId: 'technician-assigned',
-  },
-  {
-    id: 'BK-008',
-    customer: 'Wade Warren',
-    serviceName: 'Outlet & Switch Replacement',
-    serviceCategory: 'Garage',
-    serviceCost: 150,
-    material: 'none',
-    preferredContact: 'na',
-    statusId: 'work-in-progress',
-  },
-  {
-    id: 'BK-009',
-    customer: 'Jerome Bell',
-    serviceName: 'Ceiling Fan Installation',
-    serviceCategory: 'Garden',
-    serviceCost: 300,
-    material: 'required',
-    preferredContact: 'phone',
-    statusId: 'completed',
-  },
-  {
-    id: 'BK-010',
-    customer: 'Jacob Jones',
-    serviceName: 'Pendant Light Installation',
-    serviceCategory: 'Flooring',
-    serviceCost: 100,
-    material: 'required',
-    preferredContact: 'chat',
-    statusId: 'work-in-progress',
-  },
-];
+export const BOOKINGS_SEED = [];

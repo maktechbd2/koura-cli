@@ -60,7 +60,7 @@ const AccountSettingCard = memo(
                   label={copy.emailLabel}
                   type="email"
                   value={profile.email}
-                  onChange={onProfileChange(profileFields.EMAIL)}
+                  disabled
                 />
                 <AccountFormField
                   id="account-phone"

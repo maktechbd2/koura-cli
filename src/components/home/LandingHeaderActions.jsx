@@ -2,7 +2,6 @@ import React, { memo, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  LayoutDashboard,
   LogIn,
   LogOut,
   MessageCircle,
@@ -48,7 +47,6 @@ const LandingHeaderActions = memo(({ isChatActive = false, onChatClick }) => {
   const isOrdersActive = pathname === ROUTES.ORDERS;
   const isAccountActive = pathname === ROUTES.ACCOUNT;
   const isLoginActive = pathname === ROUTES.LOGIN;
-  const isDashboardActive = pathname.startsWith(ROUTES.ADMIN);
 
   const accountLabel = getAccountNavLabel(user, LANDING_CONTENT.header.account);
 
@@ -68,16 +66,7 @@ const LandingHeaderActions = memo(({ isChatActive = false, onChatClick }) => {
         />
       ) : null}
 
-      {isAuthenticated && isAdmin ? (
-        <HeaderActionLink
-          to={ROUTES.ADMIN_DASHBOARD}
-          label={LANDING_CONTENT.header.dashboard}
-          icon={LayoutDashboard}
-          isActive={isDashboardActive}
-        />
-      ) : null}
-
-      {isAuthenticated && !isAdmin ? (
+      {isAuthenticated ? (
         <button
           type="button"
           onClick={handleLogout}

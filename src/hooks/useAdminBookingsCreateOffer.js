@@ -41,7 +41,7 @@ const useAdminBookingsCreateOffer = ({ bookingId, onClose, onSend }) => {
     setProducts((currentProducts) => [...currentProducts, createEmptyOfferProduct()]);
   }, []);
 
-  const handleSendOffer = useCallback(() => {
+  const handleSendOffer = useCallback(async () => {
     const nextErrors = validateOfferProducts(products);
     setErrors(nextErrors);
 
@@ -50,7 +50,10 @@ const useAdminBookingsCreateOffer = ({ bookingId, onClose, onSend }) => {
     }
 
     const offer = buildChatOfferFromProducts(bookingId, products);
-    onSend(offer);
+    const sent = await onSend(offer);
+    if (sent === false) {
+      return;
+    }
     showSuccessToast(BOOKINGS_CREATE_OFFER_COPY.sendSuccessToast);
     onClose();
   }, [bookingId, onClose, onSend, products]);

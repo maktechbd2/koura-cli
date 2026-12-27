@@ -5,22 +5,26 @@ import {
   ACCOUNT_LABEL_CLASS,
 } from './accountData';
 
-const AccountFormField = memo(({ id, label, value, onChange, type = 'text', placeholder }) => (
-  <div className={ACCOUNT_FIELD_CLASS}>
-    <label htmlFor={id} className={ACCOUNT_LABEL_CLASS}>
-      {label}
-    </label>
-    <input
-      id={id}
-      name={id}
-      type={type}
-      value={value}
-      onChange={onChange}
-      placeholder={placeholder}
-      className={ACCOUNT_INPUT_CLASS}
-    />
-  </div>
-));
+const AccountFormField = memo(
+  ({ id, label, value, onChange, type = 'text', placeholder, disabled = false }) => (
+    <div className={ACCOUNT_FIELD_CLASS}>
+      <label htmlFor={id} className={ACCOUNT_LABEL_CLASS}>
+        {label}
+      </label>
+      <input
+        id={id}
+        name={id}
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        disabled={disabled}
+        readOnly={disabled}
+        className={ACCOUNT_INPUT_CLASS}
+      />
+    </div>
+  ),
+);
 
 AccountFormField.displayName = 'AccountFormField';
 

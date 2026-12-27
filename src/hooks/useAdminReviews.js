@@ -1,46 +1,124 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { REVIEWS_COPY } from '../components/admin/reviews/reviewsCopy';
-import {
-  REVIEWS_PAGE_SIZE,
-  REVIEWS_RATING_DISTRIBUTION,
-  REVIEWS_RATING_SUMMARY,
-  REVIEWS_SEED,
-} from '../components/admin/reviews/reviewsData';
+import { REVIEWS_PAGE_SIZE } from '../components/admin/reviews/reviewsData';
 import {
   clampPage,
-  countAwaitingModeration,
   getModerationSubtitle,
   getPaginationItems,
   getTotalPages,
-  paginateReviews,
-  removeReviewById,
   shouldShowReviewsPagination,
 } from '../components/admin/reviews/reviewsUtils';
-import { showSuccessToast } from '../utils/notify';
+import {
+  buildRatingDistributionFromStats,
+  buildRatingSummaryFromStats,
+  deleteAdminReview,
+  fetchAdminReviews,
+} from '../services/reviews';
+import { showSuccessToast, showWarningToast } from '../utils/notify';
+
+const cachedReviewPages = new Map();
+
+const EMPTY_SUMMARY = buildRatingSummaryFromStats(null);
+const EMPTY_DISTRIBUTION = buildRatingDistributionFromStats(null);
 
 const useAdminReviews = () => {
-  const [reviews, setReviews] = useState(REVIEWS_SEED);
+  const initialCache = cachedReviewPages.get(1);
+  const [reviews, setReviews] = useState(() => initialCache?.reviews ?? []);
+  const [totalReviews, setTotalReviews] = useState(() => initialCache?.total ?? 0);
+  const [pendingCount, setPendingCount] = useState(() => initialCache?.pendingCount ?? 0);
+  const [ratingSummary, setRatingSummary] = useState(
+    () => initialCache?.ratingSummary ?? EMPTY_SUMMARY,
+  );
+  const [ratingDistribution, setRatingDistribution] = useState(
+    () => initialCache?.ratingDistribution ?? EMPTY_DISTRIBUTION,
+  );
   const [currentPage, setCurrentPage] = useState(1);
+  const [reloadTick, setReloadTick] = useState(0);
   const [pendingDeleteReviewId, setPendingDeleteReviewId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isLoading, setIsLoading] = useState(() => !initialCache);
+
+  useEffect(() => {
+    let isActive = true;
+    const cached = cachedReviewPages.get(currentPage);
+
+    if (cached) {
+      setReviews(cached.reviews);
+      setTotalReviews(cached.total);
+      setPendingCount(cached.pendingCount);
+      setRatingSummary(cached.ratingSummary);
+      setRatingDistribution(cached.ratingDistribution);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+
+    const loadReviews = async () => {
+      const result = await fetchAdminReviews({
+        page: currentPage,
+        limit: REVIEWS_PAGE_SIZE,
+      });
+
+      if (!isActive) {
+        return;
+      }
+
+      if (result.error) {
+        if (!cached) {
+          setReviews([]);
+          setTotalReviews(0);
+          setPendingCount(0);
+          setRatingSummary(EMPTY_SUMMARY);
+          setRatingDistribution(EMPTY_DISTRIBUTION);
+          showWarningToast(
+            result.error?.data?.message ??
+              result.error?.message ??
+              REVIEWS_COPY.toasts.loadFailed,
+          );
+        }
+        setIsLoading(false);
+        return;
+      }
+
+      const snapshot = {
+        reviews: result.reviews,
+        total: result.total,
+        pendingCount: result.pendingCount,
+        ratingSummary: result.ratingSummary,
+        ratingDistribution: result.ratingDistribution,
+      };
+      cachedReviewPages.set(currentPage, snapshot);
+      setReviews(snapshot.reviews);
+      setTotalReviews(snapshot.total);
+      setPendingCount(snapshot.pendingCount);
+      setRatingSummary(snapshot.ratingSummary);
+      setRatingDistribution(snapshot.ratingDistribution);
+      setIsLoading(false);
+    };
+
+    loadReviews();
+
+    return () => {
+      isActive = false;
+    };
+  }, [currentPage, reloadTick]);
 
   const moderationSubtitle = useMemo(
-    () => getModerationSubtitle(countAwaitingModeration(reviews)),
-    [reviews],
+    () =>
+      isLoading
+        ? REVIEWS_COPY.loadingSubtitle
+        : getModerationSubtitle(pendingCount, totalReviews),
+    [isLoading, pendingCount, totalReviews],
   );
 
   const totalPages = useMemo(
-    () => getTotalPages(reviews.length, REVIEWS_PAGE_SIZE),
-    [reviews.length],
+    () => getTotalPages(totalReviews, REVIEWS_PAGE_SIZE),
+    [totalReviews],
   );
 
   const activePage = useMemo(
     () => clampPage(currentPage, totalPages),
     [currentPage, totalPages],
-  );
-
-  const paginatedReviews = useMemo(
-    () => paginateReviews(reviews, activePage, REVIEWS_PAGE_SIZE),
-    [activePage, reviews],
   );
 
   const pendingDeleteReview = useMemo(
@@ -50,7 +128,7 @@ const useAdminReviews = () => {
 
   const pagination = useMemo(
     () => ({
-      isVisible: shouldShowReviewsPagination(reviews.length, REVIEWS_PAGE_SIZE),
+      isVisible: shouldShowReviewsPagination(totalReviews, REVIEWS_PAGE_SIZE),
       currentPage: activePage,
       totalPages,
       pageItems: getPaginationItems(activePage, totalPages),
@@ -60,7 +138,7 @@ const useAdminReviews = () => {
       onNext: () => setCurrentPage((page) => clampPage(page + 1, totalPages)),
       onPageChange: (page) => setCurrentPage(clampPage(page, totalPages)),
     }),
-    [activePage, reviews.length, totalPages],
+    [activePage, totalPages, totalReviews],
   );
 
   const handleDeleteReview = useCallback((reviewId) => {
@@ -68,28 +146,57 @@ const useAdminReviews = () => {
   }, []);
 
   const handleCloseDeleteModal = useCallback(() => {
-    setPendingDeleteReviewId(null);
-  }, []);
-
-  const handleConfirmDeleteReview = useCallback(() => {
-    if (!pendingDeleteReviewId) {
+    if (isDeleting) {
       return;
     }
 
-    setReviews((current) => removeReviewById(current, pendingDeleteReviewId));
+    setPendingDeleteReviewId(null);
+  }, [isDeleting]);
+
+  const handleConfirmDeleteReview = useCallback(async () => {
+    if (!pendingDeleteReviewId || isDeleting) {
+      return;
+    }
+
+    setIsDeleting(true);
+    const { success, error } = await deleteAdminReview(pendingDeleteReviewId);
+    setIsDeleting(false);
+
+    if (!success || error) {
+      showWarningToast(
+        error?.data?.message ??
+          error?.message ??
+          REVIEWS_COPY.toasts.deleteFailed,
+      );
+      return;
+    }
+
+    const deletedId = pendingDeleteReviewId;
+    const remainingOnPage = reviews.filter((review) => review.id !== deletedId).length;
+
+    cachedReviewPages.clear();
     setPendingDeleteReviewId(null);
     showSuccessToast(REVIEWS_COPY.toasts.deleted);
-  }, [pendingDeleteReviewId]);
+
+    if (remainingOnPage === 0 && currentPage > 1) {
+      setCurrentPage((page) => Math.max(1, page - 1));
+      return;
+    }
+
+    setReloadTick((tick) => tick + 1);
+  }, [currentPage, isDeleting, pendingDeleteReviewId, reviews]);
 
   return {
     copy: REVIEWS_COPY,
     moderationSubtitle,
-    ratingSummary: REVIEWS_RATING_SUMMARY,
-    ratingDistribution: REVIEWS_RATING_DISTRIBUTION,
-    reviews: paginatedReviews,
+    ratingSummary,
+    ratingDistribution,
+    reviews,
     pagination,
     deleteReviewerName: pendingDeleteReview?.name ?? '',
     isDeleteModalOpen: Boolean(pendingDeleteReviewId),
+    isDeleting,
+    isLoading,
     onDeleteReview: handleDeleteReview,
     onCloseDeleteModal: handleCloseDeleteModal,
     onConfirmDeleteReview: handleConfirmDeleteReview,

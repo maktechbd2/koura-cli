@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useReducer } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../config';
-import { loginSuccess, selectIsAuthenticated } from '../store/slices/authSlice';
+import { selectIsAuthenticated, selectUser } from '../store/slices/authSlice';
 import { clearCart } from '../store/slices/cartSlice';
 import useAddService from './useAddService';
 import { SERVICE_DETAILS_CONTENT } from '../components/serviceDetails/serviceDetailsCopy';
@@ -17,7 +17,8 @@ import {
 } from '../components/serviceDetails/serviceDetailsData';
 import useAdditionalFeatureQty from '../components/serviceDetails/additionalFeatureQty/useAdditionalFeatureQty';
 import { applyAdditionalFeatureSurchargeToPackages } from '../components/serviceDetails/additionalFeatureQty/additionalFeatureQtyUtils';
-import { showSuccessToast } from '../utils/notify';
+import { createNeedMaterialsBooking } from '../services/bookings';
+import { showSuccessToast, showWarningToast } from '../utils/notify';
 
 const BOOKING_ACTION = {
   SELECT_PACKAGE: 'SELECT_PACKAGE',
@@ -34,15 +35,15 @@ const BOOKING_ACTION = {
   COMPLETE_CONFIRMATION: 'COMPLETE_CONFIRMATION',
 };
 
-const isSignUpContactMethod = (contactMethod) =>
-  contactMethod === CONTACT_METHODS.PHONE || contactMethod === CONTACT_METHODS.EMAIL;
+const PENDING_NEED_MATERIALS_KEY = 'koura.needMaterialsBooking';
 
 const createBookingState = () => ({
   selectedPackageId: SERVICE_PACKAGES.STANDARD,
   needsMaterials: true,
   recycleOldMaterials: false,
-  isZipPanelOpen: false,
+  isZipPanelOpen: true,
   zipCode: '',
+  zipApplied: false,
   isContactMethodVisible: false,
   isChatOpen: false,
   isSignUpMethodsOpen: false,
@@ -59,6 +60,7 @@ const bookingReducer = (state, action) => {
         return {
           ...state,
           needsMaterials: true,
+          isZipPanelOpen: true,
           isAccountOpen: false,
           isSignUpMethodsOpen: false,
         };
@@ -68,6 +70,7 @@ const bookingReducer = (state, action) => {
         ...state,
         needsMaterials: false,
         isZipPanelOpen: false,
+        zipApplied: false,
         isContactMethodVisible: false,
         isChatOpen: false,
         isSignUpMethodsOpen: false,
@@ -86,8 +89,8 @@ const bookingReducer = (state, action) => {
       return {
         ...state,
         selectedContactMethod: action.contactMethod,
-        isChatOpen: action.contactMethod === CONTACT_METHODS.CHAT,
-        isSignUpMethodsOpen: isSignUpContactMethod(action.contactMethod),
+        isChatOpen: Boolean(action.openChat) && action.contactMethod === CONTACT_METHODS.CHAT,
+        isSignUpMethodsOpen: false,
         isAccountOpen: false,
       };
     case BOOKING_ACTION.CLOSE_CHAT:
@@ -121,8 +124,8 @@ const bookingReducer = (state, action) => {
       return {
         ...state,
         isZipPanelOpen: false,
+        zipApplied: true,
         isContactMethodVisible: true,
-        zipCode: '',
       };
     default:
       return state;
@@ -133,13 +136,37 @@ const getCheckoutNavigationState = (location) => ({
   from: `${location.pathname}${location.search}`,
 });
 
-const useServiceBooking = (service, packages, { additionalFeatures = [] } = {}) => {
+const US_ZIP_PATTERN = /^\d{5}(-\d{4})?$/;
+
+const readPendingNeedMaterials = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(PENDING_NEED_MATERIALS_KEY) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const writePendingNeedMaterials = (payload) => {
+  sessionStorage.setItem(PENDING_NEED_MATERIALS_KEY, JSON.stringify(payload));
+};
+
+const clearPendingNeedMaterials = () => {
+  sessionStorage.removeItem(PENDING_NEED_MATERIALS_KEY);
+};
+
+const useServiceBooking = (
+  service,
+  packages,
+  { additionalFeatures = [], selectedVariantId = '', variantKind = '' } = {},
+) => {
   const addService = useAddService();
   const dispatchAuth = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const isAuthenticated = useSelector(selectIsAuthenticated);
+  const user = useSelector(selectUser);
   const [state, dispatch] = useReducer(bookingReducer, undefined, createBookingState);
+  const creatingRef = useRef(false);
 
   const selectedPackage =
     packages.find((servicePackage) => servicePackage.id === state.selectedPackageId) ?? packages[0];
@@ -169,26 +196,128 @@ const useServiceBooking = (service, packages, { additionalFeatures = [] } = {}) 
     return applyRecycleSurchargeToPackages(withFeatureQty, state.recycleOldMaterials);
   }, [featureQty.feature, featureQty.quantity, packages, state.recycleOldMaterials]);
 
-  const addConfirmedItem = useCallback(() => {
-    dispatchAuth(clearCart());
-    addService(
+  const addConfirmedItem = useCallback(
+    (zipCode = '', preferredContact = '') => {
+      dispatchAuth(clearCart());
+      addService(
+        createConfirmedCartItem({
+          service,
+          selectedPackage,
+          needsMaterials: state.needsMaterials,
+          recycleOldMaterials: state.recycleOldMaterials,
+          additionalFeatureSurcharge: featureQty.surcharge,
+          extraQuantity: featureQty.quantity,
+          zipCode,
+          sizeId: variantKind === 'sizes' ? selectedVariantId : '',
+          optionId: variantKind === 'options' ? selectedVariantId : '',
+          preferredContact,
+        }),
+      );
+    },
+    [
+      addService,
+      dispatchAuth,
+      featureQty.quantity,
+      featureQty.surcharge,
+      selectedPackage,
+      selectedVariantId,
+      service,
+      state.needsMaterials,
+      state.recycleOldMaterials,
+      variantKind,
+    ],
+  );
+
+  const buildNeedMaterialsItem = useCallback(
+    (zipCode, preferredContact) =>
       createConfirmedCartItem({
         service,
         selectedPackage,
-        needsMaterials: state.needsMaterials,
+        needsMaterials: true,
         recycleOldMaterials: state.recycleOldMaterials,
         additionalFeatureSurcharge: featureQty.surcharge,
+        extraQuantity: featureQty.quantity,
+        zipCode,
+        sizeId: variantKind === 'sizes' ? selectedVariantId : '',
+        optionId: variantKind === 'options' ? selectedVariantId : '',
+        preferredContact,
       }),
-    );
-  }, [
-    addService,
-    dispatchAuth,
-    featureQty.surcharge,
-    selectedPackage,
-    service,
-    state.needsMaterials,
-    state.recycleOldMaterials,
-  ]);
+    [
+      featureQty.quantity,
+      featureQty.surcharge,
+      selectedPackage,
+      selectedVariantId,
+      service,
+      state.recycleOldMaterials,
+      variantKind,
+    ],
+  );
+
+  const submitNeedMaterialsBooking = useCallback(
+    async ({ zipCode, preferredContact, item }) => {
+      if (creatingRef.current) {
+        return false;
+      }
+
+      creatingRef.current = true;
+      const result = await createNeedMaterialsBooking({
+        user,
+        item: item || buildNeedMaterialsItem(zipCode, preferredContact),
+        preferredContact,
+      });
+      creatingRef.current = false;
+
+      if (result.error) {
+        showWarningToast(result.error);
+        return false;
+      }
+
+      clearPendingNeedMaterials();
+      dispatchAuth(clearCart());
+      showSuccessToast(SERVICE_DETAILS_CONTENT.booking.success);
+      return true;
+    },
+    [buildNeedMaterialsItem, dispatchAuth, user],
+  );
+
+  useEffect(() => {
+    if (!isAuthenticated || !service?.id) {
+      return undefined;
+    }
+
+    const pending = readPendingNeedMaterials();
+    if (!pending || pending.serviceId !== service.id || !pending.preferredContact) {
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const completePendingBooking = async () => {
+      const created = await submitNeedMaterialsBooking({
+        zipCode: pending.zipCode,
+        preferredContact: pending.preferredContact,
+        item: pending,
+      });
+      if (cancelled || !created) {
+        return;
+      }
+      if (pending.preferredContact === CONTACT_METHODS.CHAT) {
+        dispatch({
+          type: BOOKING_ACTION.SELECT_CONTACT_METHOD,
+          contactMethod: CONTACT_METHODS.CHAT,
+          openChat: true,
+        });
+        return;
+      }
+      navigate(ROUTES.ORDERS);
+    };
+
+    completePendingBooking();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, navigate, service?.id, submitNeedMaterialsBooking]);
 
   const handleSelectPackage = useCallback((packageId) => {
     dispatch({ type: BOOKING_ACTION.SELECT_PACKAGE, packageId });
@@ -217,8 +346,60 @@ const useServiceBooking = (service, packages, { additionalFeatures = [] } = {}) 
       return;
     }
 
-    dispatch({ type: BOOKING_ACTION.OPEN_ZIP_PANEL });
-  }, [addConfirmedItem, isAuthenticated, location, navigate, state.needsMaterials]);
+    const zipCode = String(state.zipCode || '').trim();
+    if (!US_ZIP_PATTERN.test(zipCode) || !state.zipApplied) {
+      showWarningToast('Enter a valid US zip code.');
+      dispatch({ type: BOOKING_ACTION.OPEN_ZIP_PANEL });
+      return;
+    }
+
+    if (!state.selectedContactMethod) {
+      showWarningToast('Select a preferred contact method.');
+      return;
+    }
+
+    const item = buildNeedMaterialsItem(zipCode, state.selectedContactMethod);
+    addConfirmedItem(zipCode, state.selectedContactMethod);
+
+    if (!isAuthenticated) {
+      writePendingNeedMaterials({
+        ...item,
+        preferredContact: state.selectedContactMethod,
+      });
+      navigate(ROUTES.LOGIN, { state: { from: location } });
+      return;
+    }
+
+    submitNeedMaterialsBooking({
+      zipCode,
+      preferredContact: state.selectedContactMethod,
+      item,
+    }).then((created) => {
+      if (!created) {
+        return;
+      }
+      if (state.selectedContactMethod === CONTACT_METHODS.CHAT) {
+        dispatch({
+          type: BOOKING_ACTION.SELECT_CONTACT_METHOD,
+          contactMethod: CONTACT_METHODS.CHAT,
+          openChat: true,
+        });
+        return;
+      }
+      navigate(ROUTES.ORDERS);
+    });
+  }, [
+    addConfirmedItem,
+    buildNeedMaterialsItem,
+    isAuthenticated,
+    location,
+    navigate,
+    state.needsMaterials,
+    state.selectedContactMethod,
+    state.zipApplied,
+    state.zipCode,
+    submitNeedMaterialsBooking,
+  ]);
 
   const handleCloseZipPanel = useCallback(() => {
     dispatch({ type: BOOKING_ACTION.CLOSE_ZIP_PANEL });
@@ -229,13 +410,8 @@ const useServiceBooking = (service, packages, { additionalFeatures = [] } = {}) 
   }, []);
 
   const handleSelectContactMethod = useCallback((contactMethod) => {
-    if (contactMethod === CONTACT_METHODS.CHAT && !isAuthenticated) {
-      navigate(ROUTES.LOGIN, { state: { from: location } });
-      return;
-    }
-
     dispatch({ type: BOOKING_ACTION.SELECT_CONTACT_METHOD, contactMethod });
-  }, [isAuthenticated, location, navigate]);
+  }, []);
 
   const handleCloseChat = useCallback(() => {
     dispatch({ type: BOOKING_ACTION.CLOSE_CHAT });
@@ -249,33 +425,22 @@ const useServiceBooking = (service, packages, { additionalFeatures = [] } = {}) 
     dispatch({ type: BOOKING_ACTION.OPEN_MANUAL_SIGN_UP });
   }, []);
 
-  const handleAccountComplete = useCallback(
-    (fields) => {
-      dispatchAuth(
-        loginSuccess({
-          user: {
-            name: fields.fullName,
-            email: fields.email,
-            phone: fields.phone,
-            address: fields.address,
-            role: 'user',
-          },
-          token: null,
-        }),
-      );
-      navigate(ROUTES.CHECKOUT, { state: getCheckoutNavigationState(location) });
-    },
-    [dispatchAuth, location, navigate],
-  );
+  const handleAccountComplete = useCallback(() => {
+    navigate(ROUTES.LOGIN, { state: { from: location } });
+  }, [location, navigate]);
 
   const handleSubmitZip = useCallback(
     (event) => {
       event.preventDefault();
-      addConfirmedItem();
-      showSuccessToast(SERVICE_DETAILS_CONTENT.booking.success);
+      const zipCode = String(state.zipCode || '').trim();
+      if (!US_ZIP_PATTERN.test(zipCode)) {
+        showWarningToast('Enter a valid US zip code.');
+        return;
+      }
+
       dispatch({ type: BOOKING_ACTION.COMPLETE_CONFIRMATION });
     },
-    [addConfirmedItem],
+    [state.zipCode],
   );
 
   return {
@@ -289,6 +454,7 @@ const useServiceBooking = (service, packages, { additionalFeatures = [] } = {}) 
     isZipPanelOpen: state.isZipPanelOpen,
     zipCode: state.zipCode,
     isContactMethodVisible: state.isContactMethodVisible,
+    canConfirmNeedMaterials: Boolean(state.zipApplied && state.selectedContactMethod),
     isChatOpen: state.isChatOpen,
     isSignUpMethodsOpen: state.isSignUpMethodsOpen,
     isAccountOpen: state.isAccountOpen,

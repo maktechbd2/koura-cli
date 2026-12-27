@@ -64,14 +64,17 @@ export const ORDER_DETAILS_CONTENT = {
     reviewLabel: 'Review',
     reviewPlaceholder: 'Write here',
     submit: 'Submit',
+    submitting: 'Submitting...',
     starLabel: (rating) => `Rate ${rating} out of 5`,
     submitted: 'Thanks for your feedback.',
+    submittedSubtitle: 'You have already submitted a review for this order.',
   },
   toasts: {
     payMaterials: 'Redirecting to material payment.',
     payNow: 'Redirecting to payment.',
     feedbackSubmitted: 'Feedback submitted. Thank you!',
     feedbackRatingRequired: 'Please select a star rating.',
+    feedbackSubmitFailed: 'Failed to submit feedback. Please try again.',
   },
   materialPayHint:
     'Pay the material cost online now to move your booking forward. The service cost is collected separately after the work is completed.',

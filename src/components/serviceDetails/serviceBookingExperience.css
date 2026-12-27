@@ -503,6 +503,21 @@
   padding-top: 12px;
   border-color: #dce5de;
 }
+.service-chat-offer-pay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 12px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: #fc6f32;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
 .service-chat-composer {
   display: flex;
   align-items: flex-end;
@@ -528,7 +543,7 @@
 .service-chat-composer textarea:focus {
   border-color: #dd743e;
 }
-.service-chat-composer button {
+.service-chat-composer > button {
   display: grid;
   place-items: center;
   width: 42px;
@@ -538,7 +553,7 @@
   border-radius: 8px;
   cursor: pointer;
 }
-.service-chat-composer button:disabled {
+.service-chat-composer > button:disabled {
   opacity: 0.35;
   cursor: default;
 }

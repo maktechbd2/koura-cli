@@ -1,4 +1,5 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useCallback, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import useAddService from '../../hooks/useAddService';
 import useLandingSearch from '../../hooks/useLandingSearch';
 import usePublicServices from '../../hooks/usePublicServices';
@@ -16,6 +17,9 @@ import {
 
 const TopRatedServicesContent = memo(() => {
   useScrollToTop();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get('q') || '';
+
   const { services: catalogServices, isLoading } = usePublicServices();
   const topRatedServices = useMemo(
     () =>
@@ -26,10 +30,31 @@ const TopRatedServicesContent = memo(() => {
     [catalogServices],
   );
 
-  const { filteredServices, searchValue, handleSearchChange, handleSearchSubmit } =
-    useLandingSearch(topRatedServices);
+  const {
+    filteredServices,
+    searchValue,
+    submittedQuery,
+    handleSearchChange,
+    handleSearchSubmit,
+    clearSearch,
+  } = useLandingSearch(topRatedServices, { initialQuery: urlQuery });
+
   const catalog = useTopRatedServices(filteredServices, TOP_RATED_PAGE_SIZE);
+  const { showPage } = catalog;
   const handleAddService = useAddService();
+
+  useEffect(() => {
+    showPage(0);
+  }, [showPage, submittedQuery]);
+
+  const handleClearSearch = useCallback(() => {
+    clearSearch();
+    if (searchParams.has('q')) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('q');
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [clearSearch, searchParams, setSearchParams]);
 
   return (
     <div className={TOP_RATED_PAGE_CLASS}>
@@ -42,6 +67,9 @@ const TopRatedServicesContent = memo(() => {
         <TopRatedServicesView
           copy={TOP_RATED_SERVICES_CONTENT}
           isLoading={isLoading}
+          searchQuery={urlQuery.trim() || submittedQuery}
+          totalMatches={filteredServices.length}
+          onClearSearch={handleClearSearch}
           services={catalog.visibleServices}
           pageIndex={catalog.pageIndex}
           pageCount={catalog.pageCount}

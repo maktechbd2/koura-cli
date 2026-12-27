@@ -30,6 +30,7 @@ const OverviewView = ({
   onViewAllReviews,
   onViewAllMessages,
   isLoading,
+  isPeriodSwitching = false,
   error,
 }) => (
   <div className={OVERVIEW_PAGE_CLASS}>
@@ -47,8 +48,14 @@ const OverviewView = ({
         periodOptions={periodOptions}
         selectedPeriodId={selectedPeriodId}
         onPeriodChange={onPeriodChange}
+        isLoading={isLoading}
+        isPeriodSwitching={isPeriodSwitching}
       />
-      <PopularCategoriesCard title={copy.popularCategories.title} categories={categories} />
+      <PopularCategoriesCard
+        title={copy.popularCategories.title}
+        categories={categories}
+        isLoading={isLoading}
+      />
     </div>
 
     <div data-testid="overview-bottom-grid" className={OVERVIEW_BOTTOM_GRID_CLASS}>
@@ -57,12 +64,14 @@ const OverviewView = ({
         viewAllLabel={copy.recentReviews.viewAll}
         reviews={reviews}
         onViewAll={onViewAllReviews}
+        isLoading={isLoading}
       />
       <RecentMessagesCard
         title={copy.recentMessages.title}
         viewAllLabel={copy.recentMessages.viewAll}
         messages={messages}
         onViewAll={onViewAllMessages}
+        isLoading={isLoading}
       />
     </div>
   </div>

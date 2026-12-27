@@ -16,6 +16,7 @@ export const CATEGORIES_COPY = {
   subcategoryNamePlaceholder: 'Subcategory name',
   saveLabel: 'Save',
   closeLabel: 'Close',
+  emptyCategories: 'No categories yet. Add one to get started.',
   emptySubcategories: 'No sub-categories yet. Add one to get started.',
   deleteCategoryLabel: (name) => `Delete category ${name}`,
   deleteSubcategoryLabel: (name) => `Delete sub-category ${name}`,

@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { showWarningToast, showSuccessToast } from '../utils/notify';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { ROUTES } from '../config';
 import { LOGIN_COPY } from '../components/login/loginCopy';
 import { LOGIN_AUTH_MODES } from '../components/login/loginData';
 
 import {
   buildAuthUser,
+  isAdminUser,
   resolveLoginRole,
   resolvePostLoginPath,
   validateCreateAccountForm,
@@ -42,15 +44,26 @@ const useLogin = () => {
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
 
+  const isDashboardPortal = location.pathname === ROUTES.ADMIN_LOGIN;
   const fromPath = location.state?.from?.pathname;
+
+  useEffect(() => {
+    if (isDashboardPortal && authMode !== LOGIN_AUTH_MODES.LOGIN) {
+      setAuthMode(LOGIN_AUTH_MODES.LOGIN);
+    }
+  }, [authMode, isDashboardPortal]);
 
   useEffect(() => {
     if (!isAuthenticated || !authUser) {
       return;
     }
 
+    if (isDashboardPortal && !isAdminUser(authUser)) {
+      return;
+    }
+
     navigate(resolvePostLoginPath(authUser, fromPath), { replace: true });
-  }, [authUser, fromPath, isAuthenticated, navigate]);
+  }, [authUser, fromPath, isAuthenticated, isDashboardPortal, navigate]);
 
   const completeAuth = useCallback(
     (user, token, successMessage = LOGIN_COPY.toasts.loginSuccess) => {
@@ -148,15 +161,21 @@ const useLogin = () => {
       }
 
       const role = resolveLoginRole(email, apiUser);
-      completeAuth(
-        buildAuthUser({
-          ...apiUser,
-          email,
-          name: apiUser.fullName || apiUser.name,
-          role,
-        }),
-        token,
-      );
+      const nextUser = buildAuthUser({
+        ...apiUser,
+        email,
+        name: apiUser.fullName || apiUser.name,
+        role,
+      });
+
+      if (isDashboardPortal && !isAdminUser(nextUser)) {
+        const errorMessage = LOGIN_COPY.validation.dashboardAccessRequired;
+        setErrors({ form: errorMessage });
+        showWarningToast(errorMessage);
+        return;
+      }
+
+      completeAuth(nextUser, token);
     } catch (err) {
       const errorMessage = err?.message || LOGIN_COPY.validation.invalidCredentials;
       setErrors({ form: errorMessage });
@@ -164,7 +183,7 @@ const useLogin = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [completeAuth, email, password]);
+  }, [completeAuth, email, isDashboardPortal, password]);
 
   const submitCreateAccount = useCallback(async () => {
     const validationErrors = validateCreateAccountForm({
@@ -260,6 +279,7 @@ const useLogin = () => {
 
   return {
     copy: LOGIN_COPY,
+    isDashboardPortal,
     authMode,
     name,
     phone,

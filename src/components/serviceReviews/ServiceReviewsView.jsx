@@ -39,7 +39,7 @@ const ServiceReviewsNotFound = memo(() => (
 
 ServiceReviewsNotFound.displayName = 'ServiceReviewsNotFound';
 
-const ServiceReviewsView = memo(({ copy, payload, backPath }) => {
+const ServiceReviewsView = memo(({ copy, payload, backPath, isLoading = false }) => {
   if (!payload) {
     return <ServiceReviewsNotFound />;
   }
@@ -49,12 +49,22 @@ const ServiceReviewsView = memo(({ copy, payload, backPath }) => {
       <ServiceReviewsBackLink to={backPath} />
       <div className={SERVICE_REVIEWS_PANEL_CLASS}>
         <div className={SERVICE_REVIEWS_PANEL_INNER_CLASS}>
-          <ServiceReviewsSummary
-            copy={copy}
-            summary={payload.summary}
-            breakdown={payload.breakdown}
-          />
-          <ServiceReviewsList copy={copy} feedback={payload.feedback} />
+          {isLoading ? (
+            <div className="flex animate-pulse flex-col gap-6" aria-busy="true">
+              <div className="h-36 w-full rounded bg-[#f1f5f9]" />
+              <div className="h-20 w-full rounded bg-[#f1f5f9]" />
+              <div className="h-20 w-full rounded bg-[#f1f5f9]" />
+            </div>
+          ) : (
+            <>
+              <ServiceReviewsSummary
+                copy={copy}
+                summary={payload.summary}
+                breakdown={payload.breakdown}
+              />
+              <ServiceReviewsList copy={copy} feedback={payload.feedback} />
+            </>
+          )}
         </div>
       </div>
     </div>

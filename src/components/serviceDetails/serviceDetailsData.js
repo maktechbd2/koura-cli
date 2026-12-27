@@ -402,6 +402,11 @@ export const createConfirmedCartItem = ({
   needsMaterials,
   recycleOldMaterials,
   additionalFeatureSurcharge = 0,
+  extraQuantity = 0,
+  zipCode = '',
+  sizeId = '',
+  optionId = '',
+  preferredContact = '',
 }) => {
   const basePrice = Number(selectedPackage.price) || 0;
   const featureSurcharge = roundMoney(additionalFeatureSurcharge);
@@ -410,11 +415,21 @@ export const createConfirmedCartItem = ({
 
   return {
     id: `${service.id}-${selectedPackage.id}`,
+    serviceId: service.id,
+    packageId: selectedPackage.id,
     price: getPriceWithRecycleSurcharge(laborPrice, recycleOldMaterials),
     title: service.title,
+    image: service.image || service.bannerUrl || '',
+    duration: service.duration || service.durationLabel || '',
+    category: service.catalogTitle || service.category?.name || '',
     needsMaterials,
     recycleOldMaterials,
     recycleSurcharge,
     additionalFeatureSurcharge: featureSurcharge,
+    extraQuantity,
+    zipCode,
+    sizeId,
+    optionId,
+    preferredContact,
   };
 };

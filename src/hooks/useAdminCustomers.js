@@ -24,26 +24,35 @@ import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const CUSTOMERS_STATUS_SUSPEND = 'suspend';
 const CUSTOMERS_STATUS_ACTIVE = 'active';
+const cachedCustomerPages = new Map();
 
 const useAdminCustomers = () => {
-  const [customers, setCustomers] = useState([]);
-  const [totalCustomers, setTotalCustomers] = useState(0);
+  const initialCache = cachedCustomerPages.get(1);
+  const [customers, setCustomers] = useState(() => initialCache?.customers ?? []);
+  const [totalCustomers, setTotalCustomers] = useState(() => initialCache?.total ?? 0);
   const [selectedStatusId, setSelectedStatusId] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [openActionMenuId, setOpenActionMenuId] = useState(null);
   const [customerDetails, setCustomerDetails] = useState(null);
   const [suspendCustomerId, setSuspendCustomerId] = useState(null);
   const [deleteCustomer, setDeleteCustomer] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !initialCache);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     let isActive = true;
+    const cached = cachedCustomerPages.get(currentPage);
+
+    if (cached) {
+      setCustomers(cached.customers);
+      setTotalCustomers(cached.total);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
 
     const loadCustomers = async () => {
-      setIsLoading(true);
-
       const result = await fetchAdminCustomers({
         page: currentPage,
         limit: CUSTOMERS_PAGE_SIZE,
@@ -54,17 +63,23 @@ const useAdminCustomers = () => {
       }
 
       if (result.error) {
-        setCustomers([]);
-        setTotalCustomers(0);
-        showWarningToast(
-          result.error?.data?.message ??
-            result.error?.message ??
-            CUSTOMERS_COPY.toasts.loadFailed,
-        );
+        if (!cached) {
+          setCustomers([]);
+          setTotalCustomers(0);
+          showWarningToast(
+            result.error?.data?.message ??
+              result.error?.message ??
+              CUSTOMERS_COPY.toasts.loadFailed,
+          );
+        }
         setIsLoading(false);
         return;
       }
 
+      cachedCustomerPages.set(currentPage, {
+        customers: result.customers,
+        total: result.total,
+      });
       setCustomers(result.customers);
       setTotalCustomers(result.total);
       setIsLoading(false);
@@ -88,23 +103,21 @@ const useAdminCustomers = () => {
   );
 
   const summarySubtitle = useMemo(
-    () => getCustomersSummary(totalCustomers).subtitle,
-    [totalCustomers],
+    () => (isLoading ? CUSTOMERS_COPY.loadingSubtitle : getCustomersSummary(totalCustomers).subtitle),
+    [isLoading, totalCustomers],
   );
 
   const pagination = useMemo(
     () => ({
-      rangeLabel: getPaginationRangeLabel(
-        currentPage,
-        CUSTOMERS_PAGE_SIZE,
-        totalCustomers,
-      ),
-      canGoPrevious: currentPage > 1,
-      canGoNext: currentPage < totalPages,
+      rangeLabel: isLoading
+        ? CUSTOMERS_COPY.loadingResults
+        : getPaginationRangeLabel(currentPage, CUSTOMERS_PAGE_SIZE, totalCustomers),
+      canGoPrevious: !isLoading && currentPage > 1,
+      canGoNext: !isLoading && currentPage < totalPages,
       onPrevious: () => setCurrentPage((page) => Math.max(1, page - 1)),
       onNext: () => setCurrentPage((page) => Math.min(totalPages, page + 1)),
     }),
-    [currentPage, totalCustomers, totalPages],
+    [currentPage, isLoading, totalCustomers, totalPages],
   );
 
   const handleStatusFilterChange = useCallback((event) => {
@@ -160,11 +173,14 @@ const useAdminCustomers = () => {
       return;
     }
 
-    setCustomers((currentCustomers) =>
-      updateCustomerStatus(currentCustomers, customerId, CUSTOMERS_STATUS_ACTIVE),
-    );
+    setCustomers((currentCustomers) => {
+      const next = updateCustomerStatus(currentCustomers, customerId, CUSTOMERS_STATUS_ACTIVE);
+      const cached = cachedCustomerPages.get(currentPage);
+      if (cached) cachedCustomerPages.set(currentPage, { ...cached, customers: next });
+      return next;
+    });
     showSuccessToast(CUSTOMERS_COPY.toasts.statusUpdated);
-  }, []);
+  }, [currentPage]);
 
   const handleCloseSuspend = useCallback(() => {
     if (isUpdatingStatus) {
@@ -209,6 +225,7 @@ const useAdminCustomers = () => {
       return;
     }
 
+    cachedCustomerPages.clear();
     setCustomers((currentCustomers) =>
       currentCustomers.filter((customer) => customer.id !== deleteCustomer.id),
     );
@@ -243,13 +260,16 @@ const useAdminCustomers = () => {
         return;
       }
 
-      setCustomers((currentCustomers) =>
-        suspendCustomer(currentCustomers, suspendCustomerId, reason),
-      );
+      setCustomers((currentCustomers) => {
+        const next = suspendCustomer(currentCustomers, suspendCustomerId, reason);
+        const cached = cachedCustomerPages.get(currentPage);
+        if (cached) cachedCustomerPages.set(currentPage, { ...cached, customers: next });
+        return next;
+      });
       setSuspendCustomerId(null);
       showSuccessToast(CUSTOMERS_SUSPEND_COPY.successToast);
     },
-    [isUpdatingStatus, suspendCustomerId],
+    [currentPage, isUpdatingStatus, suspendCustomerId],
   );
 
   return {

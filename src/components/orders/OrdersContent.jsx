@@ -32,6 +32,7 @@ const OrdersContent = memo(() => {
           selectedFilter={orders.selectedFilter}
           visibleOrders={orders.visibleOrders}
           orderCountLabel={orders.orderCountLabel}
+          isLoading={orders.isLoading}
           onFilterChange={orders.handleFilterChange}
           onViewDetails={orders.handleViewDetails}
           onPayNow={orders.handlePayNow}

@@ -21,6 +21,7 @@ const CategoriesView = ({
   categories,
   subcategories,
   selectedCategoryId,
+  isLoading = false,
   draftName,
   draftError,
   draftCategoryId,
@@ -47,7 +48,8 @@ const CategoriesView = ({
         title={copy.categorySection}
         addLabel={copy.addCategory}
         items={categories}
-        emptyLabel={copy.emptySubcategories}
+        isLoading={isLoading}
+        emptyLabel={copy.emptyCategories}
         selectedItemId={selectedCategoryId}
         getDeleteLabel={copy.deleteCategoryLabel}
         onAdd={onOpenAddCategory}
@@ -60,6 +62,7 @@ const CategoriesView = ({
         title={copy.subcategorySection}
         addLabel={copy.addSubcategory}
         items={subcategories}
+        isLoading={isLoading}
         emptyLabel={copy.emptySubcategories}
         getDeleteLabel={copy.deleteSubcategoryLabel}
         onAdd={onOpenAddSubcategory}

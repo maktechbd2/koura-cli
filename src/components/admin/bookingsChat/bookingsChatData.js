@@ -50,7 +50,7 @@ export const BOOKINGS_CHAT_CREATE_OFFER_CLASS =
 export const BOOKINGS_CHAT_INPUT_CLASS =
   'min-w-0 w-full flex-1 truncate bg-transparent px-1.5 py-2 text-xs tracking-[0.5px] text-slate-800 placeholder:text-[#98a2b3] focus:outline-none min-[376px]:px-2 min-[376px]:text-sm';
 export const BOOKINGS_CHAT_SEND_BUTTON_CLASS =
-  'flex size-10 shrink-0 cursor-pointer flex-col items-center justify-center rounded-full bg-white text-[#98a2b3] shadow-[0px_2px_8px_0px_rgba(0,0,0,0.14)] transition-colors hover:text-brand-orange focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:cursor-not-allowed disabled:opacity-40 min-[376px]:size-11 min-[426px]:size-12 min-[768px]:size-[52px]';
+  'flex size-10 shrink-0 cursor-pointer flex-col items-center justify-center rounded-full bg-white shadow-[0px_2px_8px_0px_rgba(0,0,0,0.14)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:cursor-not-allowed disabled:opacity-40 min-[376px]:size-11 min-[426px]:size-12 min-[768px]:size-[52px]';
 export const BOOKINGS_CHAT_SEND_LABEL_CLASS =
   'text-[9px] font-semibold tracking-[0.5px] min-[376px]:text-[10px]';
 export const BOOKINGS_CHAT_OFFER_CARD_CLASS =

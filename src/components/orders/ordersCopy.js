@@ -7,6 +7,7 @@ export const ORDERS_CONTENT = {
   title: 'My Orders',
   subtitle: 'Track your bookings, material payments and project progress.',
   emptyState: 'No orders match this filter.',
+  loadingState: 'Loading your orders...',
   orderCountSingular: 'order',
   orderCountPlural: 'orders',
   summary: {

@@ -19,9 +19,12 @@ const getHeadCellClass = (column, copy) =>
     ? CUSTOMERS_TABLE_ACTION_HEAD_CELL_CLASS
     : CUSTOMERS_TABLE_HEAD_CELL_CLASS;
 
+const CUSTOMERS_SKELETON_ROWS = [0, 1, 2, 3, 4];
+
 const CustomersTable = ({
   copy,
   customers,
+  isLoading,
   openActionMenuId,
   pagination,
   onToggleActionMenu,
@@ -42,6 +45,7 @@ const CustomersTable = ({
         <CustomersCards
           copy={copy}
           customers={customers}
+          isLoading={isLoading}
           openActionMenuId={openActionMenuId}
           onToggleActionMenu={onToggleActionMenu}
           onCloseActionMenu={onCloseActionMenu}
@@ -67,7 +71,17 @@ const CustomersTable = ({
               </tr>
             </thead>
             <tbody>
-              {customers.length === 0 ? (
+              {isLoading ? (
+                CUSTOMERS_SKELETON_ROWS.map((rowIndex) => (
+                  <tr key={rowIndex} className="border-b border-[#e4e4e4]" aria-hidden="true">
+                    {CUSTOMERS_TABLE_COLUMN_WIDTHS.map((_, colIndex) => (
+                      <td key={colIndex} className="px-2 py-5 min-[768px]:py-6">
+                        <div className="h-4 w-3/4 animate-pulse rounded bg-[#eef2f6]" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : customers.length === 0 ? (
                 <tr>
                   <td colSpan={CUSTOMERS_TABLE_COLUMN_COUNT} className={CUSTOMERS_EMPTY_ROW_CLASS}>
                     {copy.emptyResults}

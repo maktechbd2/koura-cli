@@ -1,5 +1,6 @@
 export const REVIEWS_COPY = {
   title: 'Review Management',
+  loadingSubtitle: 'Loading reviews...',
   rating: {
     regionLabel: 'Customer rating summary',
     customerRatingLabel: 'Customer Rating',
@@ -7,6 +8,7 @@ export const REVIEWS_COPY = {
   },
   feedback: {
     title: 'Customer Feedback',
+    empty: 'No customer reviews yet.',
     metaSeparator: '•',
     deleteLabel: (name) => `Delete review by ${name}`,
   },
@@ -25,10 +27,19 @@ export const REVIEWS_COPY = {
     closeLabel: 'Close delete confirmation',
     cancel: 'Cancel',
     confirm: 'Delete',
+    deleting: 'Deleting...',
   },
   toasts: {
     deleted: 'Review deleted.',
+    deleteFailed: 'Failed to delete review.',
+    loadFailed: 'Failed to load reviews.',
   },
 };
 
-export const getModerationSubtitleText = (count) => `${count} reviews awaiting moderation`;
+export const getModerationSubtitleText = (pendingCount, totalCount = 0) => {
+  if (pendingCount > 0) {
+    return `${pendingCount} ${pendingCount === 1 ? 'review' : 'reviews'} awaiting moderation`;
+  }
+
+  return `${totalCount} customer ${totalCount === 1 ? 'review' : 'reviews'}`;
+};

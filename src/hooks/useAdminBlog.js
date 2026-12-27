@@ -14,21 +14,31 @@ import {
 import { deleteAdminBlog, fetchAdminBlogs } from '../services/adminBlogs';
 import { showWarningToast, showSuccessToast } from '../utils/notify';
 
+const cachedBlogPages = new Map();
+
 const useAdminBlog = () => {
   const navigate = useNavigate();
-  const [posts, setPosts] = useState([]);
-  const [totalPosts, setTotalPosts] = useState(0);
+  const initialCache = cachedBlogPages.get(1);
+  const [posts, setPosts] = useState(() => initialCache?.posts ?? []);
+  const [totalPosts, setTotalPosts] = useState(() => initialCache?.total ?? 0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pendingDeletePostId, setPendingDeletePostId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !initialCache);
 
   useEffect(() => {
     let isActive = true;
+    const cached = cachedBlogPages.get(currentPage);
+
+    if (cached) {
+      setPosts(cached.posts);
+      setTotalPosts(cached.total);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
 
     const loadPosts = async () => {
-      setIsLoading(true);
-
       const result = await fetchAdminBlogs({
         page: currentPage,
         limit: ADMIN_BLOG_PAGE_SIZE,
@@ -39,17 +49,23 @@ const useAdminBlog = () => {
       }
 
       if (result.error) {
-        setPosts([]);
-        setTotalPosts(0);
-        showWarningToast(
-          result.error?.data?.message ??
-            result.error?.message ??
-            ADMIN_BLOG_COPY.toasts.loadFailed,
-        );
+        if (!cached) {
+          setPosts([]);
+          setTotalPosts(0);
+          showWarningToast(
+            result.error?.data?.message ??
+              result.error?.message ??
+              ADMIN_BLOG_COPY.toasts.loadFailed,
+          );
+        }
         setIsLoading(false);
         return;
       }
 
+      cachedBlogPages.set(currentPage, {
+        posts: result.posts,
+        total: result.total,
+      });
       setPosts(result.posts);
       setTotalPosts(result.total);
       setIsLoading(false);
@@ -73,8 +89,8 @@ const useAdminBlog = () => {
   );
 
   const postsCountLabel = useMemo(
-    () => formatBlogPostsCount(totalPosts),
-    [totalPosts],
+    () => (isLoading ? ADMIN_BLOG_COPY.loadingCountLabel : formatBlogPostsCount(totalPosts)),
+    [isLoading, totalPosts],
   );
 
   const pendingDeletePost = useMemo(
@@ -144,6 +160,7 @@ const useAdminBlog = () => {
     const remainingOnPage = posts.filter((post) => post.id !== deletedId).length;
     const nextTotal = Math.max(0, totalPosts - 1);
 
+    cachedBlogPages.clear();
     setPendingDeletePostId(null);
     showSuccessToast(ADMIN_BLOG_COPY.toasts.deleted);
 

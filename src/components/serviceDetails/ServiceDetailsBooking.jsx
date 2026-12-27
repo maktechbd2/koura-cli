@@ -50,6 +50,7 @@ const ServiceDetailsBooking = memo(
     recycleOldMaterials,
     recycleSurcharge = 0,
     isZipPanelOpen,
+    showConfirmButton = true,
     onNeedMaterials,
     onHaveMaterials,
     onToggleRecycle,
@@ -85,14 +86,16 @@ const ServiceDetailsBooking = memo(
           <span />
         </span>
       </label>
-      <button
-        type="button"
-        onClick={onConfirmJob}
-        aria-expanded={isZipPanelOpen}
-        className="service-confirm-button"
-      >
-        {needsMaterials ? booking.confirmMaterial : booking.confirmJob}
-      </button>
+      {showConfirmButton ? (
+        <button
+          type="button"
+          onClick={onConfirmJob}
+          aria-expanded={isZipPanelOpen}
+          className="service-confirm-button"
+        >
+          {needsMaterials ? booking.confirmMaterial : booking.confirmJob}
+        </button>
+      ) : null}
     </div>
   ),
 );

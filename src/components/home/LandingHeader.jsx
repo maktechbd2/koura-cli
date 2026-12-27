@@ -1,10 +1,11 @@
 import React, { memo, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { ROUTES } from '../../config';
 import useElementHeight from '../../hooks/useElementHeight';
 import useLandingChat from '../../hooks/useLandingChat';
 import useMobileMenu from '../../hooks/useMobileMenu';
+import { scrollPageToTop } from '../../hooks/useScrollToTop';
 import LandingChatWidget from './landingChat/LandingChatWidget';
 import CategoryNavigation from './CategoryNavigation';
 import LandingHeaderActions from './LandingHeaderActions';
@@ -16,6 +17,7 @@ import { LANDING_ASSET_PATH } from './landingData';
 const MENU_ICON_SIZE = 24;
 
 const LandingHeader = memo(({ searchValue, onSearchChange, onSearchSubmit }) => {
+  const { pathname } = useLocation();
   const headerRef = useRef(null);
   const headerOffset = useElementHeight(headerRef);
   const { isMenuOpen, toggleMenu, closeMenu } = useMobileMenu();
@@ -25,6 +27,15 @@ const LandingHeader = memo(({ searchValue, onSearchChange, onSearchSubmit }) => 
     closeMenu();
     chat.toggleChat();
   }, [chat, closeMenu]);
+
+  const handleLogoClick = useCallback(() => {
+    closeMenu();
+    if (pathname === ROUTES.HOME) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    scrollPageToTop();
+  }, [closeMenu, pathname]);
 
   return (
     <>
@@ -37,6 +48,7 @@ const LandingHeader = memo(({ searchValue, onSearchChange, onSearchSubmit }) => 
           <div className="flex min-w-0 items-center justify-between gap-3 py-3.5 sm:gap-6">
             <Link
               to={ROUTES.HOME}
+              onClick={handleLogoClick}
               aria-label={LANDING_CONTENT.header.homeLabel}
               className="min-w-0 shrink-0"
             >
@@ -97,12 +109,21 @@ const LandingHeader = memo(({ searchValue, onSearchChange, onSearchSubmit }) => 
         <LandingChatWidget
           messages={chat.messages}
           isLoading={chat.isLoading}
+          isSending={chat.isSending}
+          offer={chat.offer}
           inputValue={chat.inputValue}
           inputRef={chat.inputRef}
+          fileInputRef={chat.fileInputRef}
+          pendingImageFile={chat.pendingImageFile}
+          pendingImagePreviewUrl={chat.pendingImagePreviewUrl}
           onClose={chat.closeChat}
           onInputChange={chat.handleInputChange}
           onSend={chat.handleSend}
           onKeyDown={chat.handleKeyDown}
+          onPayOffer={chat.handlePayOffer}
+          onOpenImagePicker={chat.openImagePicker}
+          onImageFileChange={chat.handleImageFileChange}
+          onClearSelectedImage={() => chat.clearSelectedImage()}
         />
       ) : null}
     </>

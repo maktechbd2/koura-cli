@@ -74,7 +74,12 @@ const BookingsCard = ({
         {formatServiceCost(booking.serviceCost)}
       </BookingsCardField>
       <BookingsCardField label={copy.columns.material}>
-        <BookingsMaterialCell material={booking.material} copy={copy} />
+        <BookingsMaterialCell
+          material={booking.material}
+          copy={copy}
+          materialAmount={booking.materialAmount}
+          hasMaterialOffer={booking.hasMaterialOffer}
+        />
       </BookingsCardField>
       <BookingsCardField label={copy.columns.preferredContact}>
         {copy.preferredContact[booking.preferredContact]}

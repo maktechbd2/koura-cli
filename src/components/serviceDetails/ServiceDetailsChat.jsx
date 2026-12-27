@@ -1,13 +1,18 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, Minus, Send, X, Maximize2, Minimize2 } from 'lucide-react';
+import { ImagePlus, MessageCircle, Minus, Send, X, Maximize2, Minimize2 } from 'lucide-react';
 import useServiceDetailsChat from '../../hooks/useServiceDetailsChat';
+import { CHAT_IMAGE_ACCEPT } from '../../services/chat';
+import { ChatMessageImage, ChatPendingImagePreview } from '../chat/ChatImageComponents';
 import { SERVICE_CHAT_PRO } from './serviceDetailsData';
 
 const MessageList = ({ messages }) =>
   messages.map((message) => (
     <div key={message.id} className={`service-chat-message is-${message.type}`}>
-      <p>{message.text}</p>
+      {message.imageUrl ? (
+        <ChatMessageImage src={message.imageUrl} className={message.text ? 'mb-2' : 'mb-1'} />
+      ) : null}
+      {message.text ? <p>{message.text}</p> : null}
       {message.time ? <time>{message.time}</time> : null}
     </div>
   ));
@@ -104,24 +109,93 @@ const ServiceDetailsChat = memo(({ service, selectedPackage, onClose }) => {
             ) : (
               <MessageList messages={chat.messages} />
             )}
+            {chat.offer ? (
+              <article className="service-chat-offer">
+                <div className="service-chat-offer-heading">
+                  <div>
+                    <h3>{chat.copy.offerCard.title}</h3>
+                    <span className="service-chat-offer-status">{chat.copy.offerCard.status}</span>
+                  </div>
+                </div>
+                <div className="service-chat-offer-booking">
+                  <span>{chat.copy.offerCard.bookingIdLabel}</span>
+                  <strong>{chat.offer.bookingId}</strong>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{chat.copy.offerCard.itemColumn}</th>
+                      <th>{chat.copy.offerCard.qtyColumn}</th>
+                      <th>{chat.copy.offerCard.costColumn}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {chat.offer.lineItems.map((lineItem) => (
+                      <tr key={lineItem.id}>
+                        <td>{lineItem.item}</td>
+                        <td>{lineItem.quantity}</td>
+                        <td>{lineItem.costLabel}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th colSpan={2}>{chat.copy.offerCard.totalLabel}</th>
+                      <td>{chat.offer.totalLabel}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+                {chat.offer.lineItems.length > 0 ? (
+                  <button type="button" className="service-chat-offer-pay" onClick={chat.handlePayOffer}>
+                    {chat.copy.offerCard.payNow}
+                  </button>
+                ) : null}
+              </article>
+            ) : null}
           </div>
           <div className="service-chat-composer">
-            <label className="sr-only" htmlFor="service-chat-message">
-              {chat.copy.inputLabel}
-            </label>
-            <textarea
-              id="service-chat-message"
-              ref={chat.inputRef}
-              rows={1}
-              value={chat.inputValue}
-              onChange={chat.handleInputChange}
-              onKeyDown={chat.handleKeyDown}
-              placeholder={chat.copy.inputPlaceholder}
+            <input
+              ref={chat.fileInputRef}
+              type="file"
+              accept={CHAT_IMAGE_ACCEPT}
+              onChange={chat.handleImageFileChange}
+              className="hidden"
+              aria-label="Upload chat photo"
             />
             <button
               type="button"
+              onClick={chat.openImagePicker}
+              disabled={chat.isSending}
+              aria-label="Attach photo"
+              title="Attach photo"
+            >
+              <ImagePlus size={18} aria-hidden="true" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <ChatPendingImagePreview
+                previewUrl={chat.pendingImagePreviewUrl}
+                fileName={chat.pendingImageFile?.name}
+                onRemove={() => chat.clearSelectedImage()}
+              />
+              <label className="sr-only" htmlFor="service-chat-message">
+                {chat.copy.inputLabel}
+              </label>
+              <textarea
+                id="service-chat-message"
+                ref={chat.inputRef}
+                rows={1}
+                value={chat.inputValue}
+                disabled={chat.isSending}
+                onChange={chat.handleInputChange}
+                onKeyDown={chat.handleKeyDown}
+                placeholder={chat.copy.inputPlaceholder}
+                className="w-full"
+              />
+            </div>
+            <button
+              type="button"
               onClick={chat.handleSend}
-              disabled={!chat.inputValue.trim()}
+              disabled={(!chat.inputValue.trim() && !chat.pendingImageFile) || chat.isSending}
               aria-label={chat.copy.sendLabel}
             >
               <Send size={18} aria-hidden="true" />

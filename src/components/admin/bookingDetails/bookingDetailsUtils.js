@@ -1,5 +1,4 @@
 import { BOOKINGS_COPY } from '../bookings/bookingsCopy';
-import { BOOKINGS_SEED } from '../bookings/bookingsData';
 import {
   BOOKING_DETAILS_CREATED_DATE,
   BOOKING_DETAILS_DEFAULT_CUSTOMER,
@@ -35,8 +34,8 @@ export const shouldAllowAddMaterial = (material, preferredContact) =>
   material === 'required' &&
   (preferredContact === PREFERRED_CONTACT_PHONE || preferredContact === PREFERRED_CONTACT_EMAIL);
 
-export const shouldShowChatWithCustomer = (preferredContact) =>
-  preferredContact === PREFERRED_CONTACT_CHAT;
+export const shouldShowChatWithCustomer = (preferredContact, materialRequired = false) =>
+  preferredContact === PREFERRED_CONTACT_CHAT || Boolean(materialRequired);
 
 export const sumMaterialItemsTotal = (materialItems) => {
   const totalAmount = materialItems.reduce((sum, item) => {
@@ -141,7 +140,7 @@ export const buildBookingDetails = (booking) => {
   };
 };
 
-export const getBookingDetailsById = (bookingId, bookings = BOOKINGS_SEED) => {
+export const getBookingDetailsById = (bookingId, bookings = []) => {
   const booking = bookings.find((item) => item.id === bookingId);
 
   return buildBookingDetails(booking);

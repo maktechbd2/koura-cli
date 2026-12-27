@@ -1,13 +1,21 @@
 import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { ROUTES } from '../../config';
 import useNewsletterForm from '../../hooks/useNewsletterForm';
+import { selectIsAuthenticated, selectUser } from '../../store/slices/authSlice';
+import { isAdminUser } from '../login/loginUtils';
 import { LANDING_CONTENT } from './landingContent';
 import { LANDING_ASSET_PATH } from './landingData';
 
 const LandingFooter = memo(() => {
   const { email, status, handleEmailChange, handleSubmit } = useNewsletterForm();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const user = useSelector(selectUser);
+  const isAdmin = isAdminUser(user);
   const { footer, header } = LANDING_CONTENT;
+  const dashboardSignInPath =
+    isAuthenticated && isAdmin ? ROUTES.ADMIN_DASHBOARD : ROUTES.ADMIN_LOGIN;
 
   return (
     <footer id="footer" className="scroll-mt-32 bg-brand-footer text-white">
@@ -31,6 +39,9 @@ const LandingFooter = memo(() => {
             <ul className="mt-7 space-y-4 text-sm font-medium text-white/80">
               <li>
                 <Link to={ROUTES.ABOUT}>{footer.about}</Link>
+              </li>
+              <li>
+                <Link to={dashboardSignInPath}>{footer.dashboardSignIn}</Link>
               </li>
               <li>
                 <Link to={ROUTES.SERVICES}>{footer.services}</Link>

@@ -28,6 +28,7 @@ const OrderDetailsContent = memo(() => {
       <main className={`order-detail-main ${ORDER_DETAILS_MAIN_CLASS}`}>
         <OrderDetailsView
           order={details.order}
+          isLoading={details.isLoading}
           openSections={details.openSections}
           sectionIds={details.sectionIds}
           onToggleSection={details.toggleSection}

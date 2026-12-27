@@ -1,9 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BOOKINGS_COPY } from '../components/admin/bookings/bookingsCopy';
 import {
   BOOKINGS_PAGE_SIZE,
-  BOOKINGS_SEED,
   BOOKINGS_STATUS_OPTIONS,
 } from '../components/admin/bookings/bookingsData';
 import {
@@ -12,18 +11,44 @@ import {
   getPaginationRangeLabel,
   getTotalPages,
   paginateBookings,
-  updateBookingStatus,
 } from '../components/admin/bookings/bookingsUtils';
 import { buildAdminBookingDetailsRoute } from '../config';
-import { showSuccessToast } from '../utils/notify';
+import { fetchAdminBookings, updateAdminBookingStatus } from '../services/bookings';
+import { showSuccessToast, showWarningToast } from '../utils/notify';
+
+let cachedAdminBookings = null;
 
 const useAdminBookings = () => {
   const navigate = useNavigate();
-  const [bookings, setBookings] = useState(BOOKINGS_SEED);
+  const [bookings, setBookings] = useState(() => cachedAdminBookings ?? []);
+  const [isLoading, setIsLoading] = useState(() => cachedAdminBookings === null);
   const [selectedStatusId, setSelectedStatusId] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [openActionMenuId, setOpenActionMenuId] = useState(null);
   const [chatBookingId, setChatBookingId] = useState(null);
+
+  const loadBookings = useCallback(async ({ silent = false } = {}) => {
+    if (!silent && cachedAdminBookings === null) {
+      setIsLoading(true);
+    }
+    const result = await fetchAdminBookings();
+    setIsLoading(false);
+    if (result.error) {
+      if (!silent) {
+        showWarningToast(result.error);
+      }
+      if (cachedAdminBookings === null) {
+        setBookings([]);
+      }
+      return;
+    }
+    cachedAdminBookings = result.bookings;
+    setBookings(result.bookings);
+  }, []);
+
+  useEffect(() => {
+    loadBookings({ silent: cachedAdminBookings !== null });
+  }, [loadBookings]);
 
   const filteredBookings = useMemo(
     () => filterBookingsByStatus(bookings, selectedStatusId),
@@ -40,21 +65,22 @@ const useAdminBookings = () => {
     [filteredBookings, currentPage],
   );
 
-  const summarySubtitle = useMemo(() => getBookingsSummary(bookings).subtitle, [bookings]);
+  const summarySubtitle = useMemo(
+    () => (isLoading ? BOOKINGS_COPY.loadingSubtitle : getBookingsSummary(bookings).subtitle),
+    [bookings, isLoading],
+  );
 
   const pagination = useMemo(
     () => ({
-      rangeLabel: getPaginationRangeLabel(
-        currentPage,
-        BOOKINGS_PAGE_SIZE,
-        filteredBookings.length,
-      ),
-      canGoPrevious: currentPage > 1,
-      canGoNext: currentPage < totalPages,
+      rangeLabel: isLoading
+        ? BOOKINGS_COPY.loadingResults
+        : getPaginationRangeLabel(currentPage, BOOKINGS_PAGE_SIZE, filteredBookings.length),
+      canGoPrevious: !isLoading && currentPage > 1,
+      canGoNext: !isLoading && currentPage < totalPages,
       onPrevious: () => setCurrentPage((page) => Math.max(1, page - 1)),
       onNext: () => setCurrentPage((page) => Math.min(totalPages, page + 1)),
     }),
-    [currentPage, filteredBookings.length, totalPages],
+    [currentPage, filteredBookings.length, isLoading, totalPages],
   );
 
   const handleStatusFilterChange = useCallback((event) => {
@@ -85,17 +111,27 @@ const useAdminBookings = () => {
 
   const handleCloseChatWithCustomer = useCallback(() => {
     setChatBookingId(null);
-  }, []);
+    loadBookings({ silent: true });
+  }, [loadBookings]);
 
-  const handleStatusChange = useCallback((bookingId, statusId) => {
-    setBookings((currentBookings) => updateBookingStatus(currentBookings, bookingId, statusId));
-    setOpenActionMenuId(null);
-    showSuccessToast(BOOKINGS_COPY.toasts.statusUpdated);
-  }, []);
+  const handleStatusChange = useCallback(
+    async (bookingId, statusId) => {
+      const result = await updateAdminBookingStatus(bookingId, statusId);
+      setOpenActionMenuId(null);
+      if (result.error) {
+        showWarningToast(result.error);
+        return;
+      }
+      showSuccessToast(BOOKINGS_COPY.toasts.statusUpdated);
+      loadBookings({ silent: true });
+    },
+    [loadBookings],
+  );
 
   return {
     copy: BOOKINGS_COPY,
     bookings: paginatedBookings,
+    isLoading,
     summarySubtitle,
     statusOptions: BOOKINGS_STATUS_OPTIONS,
     selectedStatusId,

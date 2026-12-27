@@ -12,6 +12,12 @@ const PROFILE_TEXT_FIELDS = [
   ACCOUNT_PROFILE_FIELDS.ADDRESS,
 ];
 
+const EDITABLE_PROFILE_TEXT_FIELDS = [
+  ACCOUNT_PROFILE_FIELDS.FULL_NAME,
+  ACCOUNT_PROFILE_FIELDS.PHONE,
+  ACCOUNT_PROFILE_FIELDS.ADDRESS,
+];
+
 const splitFullName = (fullName = '') => {
   const trimmed = fullName.trim();
 
@@ -79,7 +85,7 @@ export const hasAccountProfileChanges = (currentProfile, savedProfile) => {
     return false;
   }
 
-  const fieldsChanged = PROFILE_TEXT_FIELDS.some(
+  const fieldsChanged = EDITABLE_PROFILE_TEXT_FIELDS.some(
     (field) => (currentProfile[field] || '').trim() !== (savedProfile[field] || '').trim(),
   );
 

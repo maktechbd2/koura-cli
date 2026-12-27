@@ -100,7 +100,7 @@ const ProtectedRoute = ({ children }) => {
   const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
+    return <Navigate to={ROUTES.ADMIN_LOGIN} state={{ from: location }} replace />;
   }
 
   if (!isAdmin) {
@@ -146,7 +146,9 @@ const router = createBrowserRouter(
         path={ROUTES.ORDERS}
         element={
           <Suspense fallback={<PageLoader />}>
-            <OrdersPage />
+            <AuthenticatedRoute>
+              <OrdersPage />
+            </AuthenticatedRoute>
           </Suspense>
         }
       />
@@ -155,7 +157,9 @@ const router = createBrowserRouter(
         path={ROUTES.ORDER_DETAILS}
         element={
           <Suspense fallback={<PageLoader />}>
-            <OrderDetailsPage />
+            <AuthenticatedRoute>
+              <OrderDetailsPage />
+            </AuthenticatedRoute>
           </Suspense>
         }
       />
@@ -354,10 +358,21 @@ const router = createBrowserRouter(
       />
 
       <Route
+        path={ROUTES.ADMIN_LOGIN}
+        element={
+          <Suspense fallback={<PageLoader />}>
+            <Login />
+          </Suspense>
+        }
+      />
+
+      <Route
         path={ROUTES.CHECKOUT}
         element={
           <Suspense fallback={<PageLoader />}>
-            <Checkout />
+            <AuthenticatedRoute>
+              <Checkout />
+            </AuthenticatedRoute>
           </Suspense>
         }
       />
