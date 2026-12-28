@@ -1,5 +1,5 @@
 /** Hostnames that historically used in-browser mock login. Kept for diagnostics. */
-const MOCK_AUTH_HOST_SUFFIXES = ['.maktechgroup.tech'];
+const MOCK_AUTH_HOST_SUFFIXES = ['.taskyshop.com'];
 
 const MOCK_AUTH_HOSTS = ['localhost', '127.0.0.1'];
 

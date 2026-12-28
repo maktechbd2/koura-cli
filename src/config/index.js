@@ -111,7 +111,8 @@ export const SEO_CONFIG = {
   DEFAULT_TITLE: 'Logoipsum',
   DEFAULT_DESCRIPTION: process.env.REACT_APP_SEO_DESCRIPTION || 'A professional React application',
   DEFAULT_KEYWORDS: (process.env.REACT_APP_SEO_KEYWORDS || 'react,webpack,tailwind').split(','),
-  SITE_URL: typeof window !== 'undefined' ? window.location.origin : '',
+  SITE_URL:
+    typeof window !== 'undefined' ? window.location.origin : 'https://taskyshop.com',
 };
 
 export const PERFORMANCE_BUDGETS = {
