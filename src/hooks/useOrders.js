@@ -99,6 +99,7 @@ const useOrders = () => {
     async (order) => {
       if (!order?.id) return;
       const result = await payBooking(order.id);
+      if (result.redirecting) return;
       if (result.error) {
         showWarningToast(result.error);
         return;

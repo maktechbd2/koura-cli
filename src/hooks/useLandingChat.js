@@ -53,6 +53,8 @@ const useLandingChat = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [offer, setOffer] = useState(() => initialCache?.offer ?? null);
+  const [isPayingOffer, setIsPayingOffer] = useState(false);
+  const payingOfferRef = useRef(false);
   const inputRef = useRef(null);
   const {
     imageFile: pendingImageFile,
@@ -318,11 +320,17 @@ const useLandingChat = () => {
   );
 
   const handlePayOffer = useCallback(async () => {
-    if (!offer?.recordId || !offer.lineItems?.length) {
+    if (!offer?.recordId || !offer.lineItems?.length || payingOfferRef.current) {
       return;
     }
 
+    payingOfferRef.current = true;
+    setIsPayingOffer(true);
     const result = await payBooking(offer.recordId);
+    payingOfferRef.current = false;
+    setIsPayingOffer(false);
+    if (result.redirecting) return;
+
     if (result.error) {
       showWarningToast(result.error);
       return;
@@ -341,6 +349,7 @@ const useLandingChat = () => {
     isSending,
     messages: resolvedMessages,
     offer,
+    isPayingOffer,
     inputValue,
     inputRef,
     pendingImageFile,

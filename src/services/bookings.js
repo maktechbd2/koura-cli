@@ -1,11 +1,13 @@
 import { API_ENDPOINTS } from './httpEndpoint';
 import { httpMethods } from './httpMethods';
+import { API_CONFIG } from '../config';
 import {
   ORDER_PAYMENT_KIND,
   ORDER_STATUS,
   ORDER_TIER,
 } from '../components/orders/ordersData';
 import { ORDER_DETAILS_TIMELINE_STEPS } from '../components/orderDetails/orderDetailsData';
+import { BOOKINGS_STATUS_STYLES } from '../components/admin/bookings/bookingsData';
 import { BOOKING_DETAILS_DEFAULT_TIMELINE } from '../components/admin/bookingDetails/bookingDetailsData';
 import {
   PREFERRED_CONTACT_CHAT,
@@ -128,18 +130,23 @@ const materialItemsOf = (booking) =>
     cost: typeof item.cost === 'string' && item.cost.startsWith('$') ? item.cost : formatMoney(item.cost),
   }));
 
-const timelineForStatus = (status, bookedOn, steps) => {
+const TIMELINE_PROGRESS = {
+  submitted: 0,
+  technician: 2,
+  'in-progress': 3,
+  completed: 4,
+};
+
+const timelineForBooking = (booking, steps) => {
+  const { status, bookedOn } = booking;
   const progress =
     {
-      [ORDER_STATUS.PENDING_REVIEW]: 0,
-      [ORDER_STATUS.PAYMENT_REQUIRED]: 1,
-      [ORDER_STATUS.TECHNICIAN_ASSIGNED]: 2,
-      [ORDER_STATUS.IN_PROGRESS]: 3,
-      [ORDER_STATUS.COMPLETED]: 4,
-      MATERIAL_PAID: 1,
+      TECHNICIAN_ASSIGNED: 2,
+      IN_PROGRESS: 3,
+      COMPLETED: 4,
     }[status] ?? 0;
 
-  if (status === ORDER_STATUS.CANCELLED || status === 'CANCELLED') {
+  if (status === 'CANCELLED') {
     return [
       {
         ...steps[0],
@@ -155,11 +162,27 @@ const timelineForStatus = (status, bookedOn, steps) => {
     ];
   }
 
-  return steps.map((step, index) => ({
-    ...step,
-    timestamp: index === 0 ? formatDisplayDate(bookedOn) : undefined,
-    state: index <= progress ? 'complete' : 'pending',
-  }));
+  const payment = (booking.payments || []).find(
+    (item) => item.kind === 'MATERIAL' && item.state === 'PAID',
+  );
+  const isMaterialPaid =
+    Boolean(payment) ||
+    booking.materialState === 'PAID' ||
+    status === 'MATERIAL_PAID' ||
+    // Completed bookings are shown as settled; bookings without materials follow progress.
+    status === 'COMPLETED' ||
+    (booking.materialChoice !== 'NEED_MATERIALS' && progress > 0);
+
+  return steps.map((step) => {
+    const isMaterialStep = step.id === 'material-paid';
+    const isComplete = isMaterialStep
+      ? isMaterialPaid
+      : (TIMELINE_PROGRESS[step.id] ?? Infinity) <= progress;
+    let timestamp;
+    if (step.id === 'submitted') timestamp = formatDisplayDate(bookedOn);
+    if (isMaterialStep && payment?.paidAt) timestamp = formatDisplayDate(payment.paidAt);
+    return { ...step, timestamp, state: isComplete ? 'complete' : 'pending' };
+  });
 };
 
 export const mapBookingToOrder = (booking) => {
@@ -240,7 +263,7 @@ export const mapBookingToOrderDetails = (booking) => {
           createdAt: booking.review.createdAt || null,
         }
       : null,
-    timeline: timelineForStatus(listItem.status, booking.bookedOn, ORDER_DETAILS_TIMELINE_STEPS),
+    timeline: timelineForBooking(booking, ORDER_DETAILS_TIMELINE_STEPS),
   };
 };
 
@@ -251,7 +274,7 @@ export const mapBookingToAdminListItem = (booking) => {
       : CONTACT_BY_API[booking.preferredContact] || PREFERRED_CONTACT_PHONE;
 
   return {
-    id: booking.bookingCode,
+    id: booking.orderCode || booking.bookingCode,
     recordId: booking.id,
     userId: booking.userId || booking.customer?.id || null,
     customer: booking.contactName || booking.customer?.name || 'Customer',
@@ -317,20 +340,22 @@ export const mapBookingToAdminDetails = (booking) => {
           : servicePayment?.state === 'PAID'
             ? 'Paid'
             : 'Pay After Completion',
-      badge: booking.status === 'PAYMENT_REQUIRED' ? 'Payment Required' : listItem.statusId,
+      badge:
+        booking.status === 'PAYMENT_REQUIRED'
+          ? 'Payment Required'
+          : BOOKINGS_STATUS_STYLES[listItem.statusId]?.label || listItem.statusId,
     },
-    timeline: timelineForStatus(
-      USER_STATUS_BY_API[booking.status] || booking.status,
-      booking.bookedOn,
-      BOOKING_DETAILS_DEFAULT_TIMELINE,
-    ),
+    timeline: timelineForBooking(booking, BOOKING_DETAILS_DEFAULT_TIMELINE),
     materialRequired: booking.materialChoice === 'NEED_MATERIALS',
+    isMaterialPaid: booking.materialState === 'PAID',
     materialItems,
     materialTotal: materialItems.length ? formatMoney(booking.materialAmount) : null,
-    canAddMaterial: shouldAllowAddMaterial(
-      listItem.material,
-      preferredContact === PREFERRED_CONTACT_NA ? PREFERRED_CONTACT_PHONE : preferredContact,
-    ),
+    canAddMaterial:
+      !(booking.payments || []).some((payment) => payment.paidOnline) &&
+      shouldAllowAddMaterial(
+        listItem.material,
+        preferredContact === PREFERRED_CONTACT_NA ? PREFERRED_CONTACT_PHONE : preferredContact,
+      ),
   };
 };
 
@@ -393,6 +418,7 @@ export const fetchLatestMaterialOffer = async () => {
       item.materialChoice === 'NEED_MATERIALS' &&
       item.materialState !== 'PAID' &&
       item.status !== 'CANCELLED' &&
+      item.status !== 'COMPLETED' &&
       Array.isArray(item.materialItems) &&
       item.materialItems.length > 0,
   );
@@ -462,12 +488,76 @@ export const cancelBooking = async (bookingId) => {
   return { booking: extractBooking(data), error: null };
 };
 
+const CHECKOUT_TIMEOUT_MS = 30000;
+const checkoutListeners = new Set();
+let pendingCheckoutId = null;
+
+const setPendingCheckoutId = (bookingId) => {
+  pendingCheckoutId = bookingId;
+  checkoutListeners.forEach((listener) => listener());
+};
+
+export const getPendingCheckoutId = () => pendingCheckoutId;
+
+export const subscribeToCheckout = (listener) => {
+  checkoutListeners.add(listener);
+  return () => checkoutListeners.delete(listener);
+};
+
+// Every "Pay Now" in the app is for the material offer; the service is paid after completion.
+// `redirecting` means the browser is leaving for Stripe Checkout, so the caller should stop.
 export const payBooking = async (bookingId) => {
-  const { data, error } = await httpMethods.patch(API_ENDPOINTS.BOOKINGS.PAY(bookingId));
-  if (error) {
-    return { booking: null, error: extractErrorMessage(error, 'Could not complete payment.') };
+  if (pendingCheckoutId) {
+    return { booking: null, error: null, redirecting: true };
   }
-  return { booking: extractBooking(data), error: null };
+  setPendingCheckoutId(bookingId);
+
+  const params = new URLSearchParams(window.location.search);
+  params.delete('stripe_session');
+  params.delete('stripe_checkout');
+  const query = params.toString();
+
+  const { data, error } = await httpMethods.post(
+    API_ENDPOINTS.BOOKINGS.CHECKOUT(bookingId),
+    { returnPath: `${window.location.pathname}${query ? `?${query}` : ''}` },
+    { timeout: CHECKOUT_TIMEOUT_MS, _retryCount: API_CONFIG.RETRY_ATTEMPTS },
+  );
+
+  const checkoutUrl = data?.checkoutUrl ?? data?.data?.checkoutUrl;
+  if (!error && checkoutUrl) {
+    // Coming back with the browser's Back button can restore this page from cache.
+    window.addEventListener('pageshow', () => setPendingCheckoutId(null), { once: true });
+    window.location.assign(checkoutUrl);
+    return { booking: null, error: null, redirecting: true };
+  }
+
+  setPendingCheckoutId(null);
+  const booking = error ? null : extractBooking(data);
+  if (!booking) {
+    return { booking: null, error: extractErrorMessage(error, 'Could not start payment.') };
+  }
+  return { booking, error: null };
+};
+
+export const confirmBookingPayment = async (sessionId) => {
+  const { data, error } = await httpMethods.post(
+    API_ENDPOINTS.BOOKINGS.CONFIRM_CHECKOUT,
+    { sessionId },
+    { timeout: CHECKOUT_TIMEOUT_MS },
+  );
+  if (error) {
+    return {
+      paid: false,
+      booking: null,
+      status: error.status,
+      error: extractErrorMessage(error, 'Could not confirm payment.'),
+    };
+  }
+  return {
+    paid: Boolean(data?.paid ?? data?.data?.paid),
+    booking: extractBooking(data),
+    error: null,
+  };
 };
 
 export const updateAdminBookingStatus = async (bookingId, status) => {

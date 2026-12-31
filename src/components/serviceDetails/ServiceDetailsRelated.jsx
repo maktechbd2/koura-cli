@@ -6,7 +6,7 @@ import { SERVICE_DETAILS_CONTENT } from './serviceDetailsCopy';
 
 const { related } = SERVICE_DETAILS_CONTENT;
 
-const ServiceDetailsRelated = memo(({ services, selectedCategory, onAdd }) => {
+const ServiceDetailsRelated = memo(({ services, selectedCategory }) => {
   const pagination = usePaginatedItems(services);
 
   if (services.length === 0) {
@@ -20,7 +20,6 @@ const ServiceDetailsRelated = memo(({ services, selectedCategory, onAdd }) => {
         <ServiceCatalogGrid
           services={pagination.items}
           emptyState={related.emptyState}
-          onAddService={onAdd}
           selectedCategory={selectedCategory}
         />
       </div>

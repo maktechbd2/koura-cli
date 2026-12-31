@@ -9,6 +9,7 @@ const BOOKINGS_CARD_SKELETONS = [0, 1, 2];
 
 const BookingsCards = ({
   copy,
+  emptyMessage = copy.emptyResults,
   bookings,
   isLoading,
   openActionMenuId,
@@ -37,7 +38,7 @@ const BookingsCards = ({
         </div>
       ))
     ) : bookings.length === 0 ? (
-      <p className={BOOKINGS_CARDS_EMPTY_CLASS}>{copy.emptyResults}</p>
+      <p className={BOOKINGS_CARDS_EMPTY_CLASS}>{emptyMessage}</p>
     ) : (
       bookings.map((booking) => (
         <BookingsCard

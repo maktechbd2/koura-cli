@@ -50,6 +50,7 @@ export const BOOKING_DETAILS_COPY = {
   },
   badges: {
     paymentRequired: 'Payment Required',
+    materialPaid: 'Paid',
   },
   notFound: {
     title: 'Booking not found',

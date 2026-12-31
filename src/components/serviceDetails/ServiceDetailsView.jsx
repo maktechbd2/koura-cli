@@ -1,5 +1,4 @@
 import React, { memo } from 'react';
-import useAddService from '../../hooks/useAddService';
 import useServiceBooking from '../../hooks/useServiceBooking';
 import FlooringCalculator from './flooringCalculator/FlooringCalculator';
 import { hasFlooringCalculator } from './flooringCalculator/flooringCalculatorUtils';
@@ -56,7 +55,6 @@ const ServiceDetailsView = memo(
       selectedVariantId: variantSelector.selectedId,
       variantKind: variantSelector.kind,
     });
-    const handleAddService = useAddService();
     const showFlooringCalculator = hasFlooringCalculator(service);
     const showCountertopCalculator = hasCountertopCalculator(service);
     const showBacksplashCalculator = hasBacksplashCalculator(service);
@@ -216,11 +214,7 @@ const ServiceDetailsView = memo(
           </ServiceBookingDialog>
         ) : null}
 
-        <ServiceDetailsRelated
-          services={relatedServices}
-          selectedCategory={selectedCategory}
-          onAdd={handleAddService}
-        />
+        <ServiceDetailsRelated services={relatedServices} selectedCategory={selectedCategory} />
       </main>
     );
   },

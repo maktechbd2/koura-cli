@@ -1,28 +1,11 @@
-import React, { memo, useCallback } from 'react';
-import { useDispatch } from 'react-redux';
+import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { buildServiceDetailsRoute, ROUTES } from '../../config';
-import { addToCart } from '../../store/slices/cartSlice';
 import { LANDING_CONTENT } from './landingContent';
 import ServiceCard from './ServiceCard';
 
 const TopServices = memo(({ services, isLoading = false }) => {
-  const dispatch = useDispatch();
-
-  const handleAddService = useCallback(
-    (service) => {
-      dispatch(
-        addToCart({
-          id: service.id,
-          price: service.price,
-          title: service.title,
-        }),
-      );
-    },
-    [dispatch],
-  );
-
   return (
     <section
       id="top-services"
@@ -58,7 +41,6 @@ const TopServices = memo(({ services, isLoading = false }) => {
                 service={service}
                 className="home-service-card"
                 emphasizePrice
-                onAdd={handleAddService}
                 detailsPath={buildServiceDetailsRoute(service.id, service.category)}
               />
             ))}

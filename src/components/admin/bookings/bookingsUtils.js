@@ -6,6 +6,17 @@ export const filterBookingsByStatus = (bookings, statusId) => {
   return bookings.filter((booking) => booking.statusId === statusId);
 };
 
+export const filterBookingsByOrderId = (bookings, query) => {
+  const normalizedQuery = String(query || '').trim().toLowerCase();
+  if (!normalizedQuery) {
+    return bookings;
+  }
+
+  return bookings.filter((booking) =>
+    String(booking.id || '').toLowerCase().includes(normalizedQuery),
+  );
+};
+
 export const getTotalPages = (totalItems, pageSize) =>
   Math.max(1, Math.ceil(totalItems / pageSize));
 

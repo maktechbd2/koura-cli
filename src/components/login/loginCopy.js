@@ -59,7 +59,6 @@ export const LOGIN_COPY = {
     passwordTooShort: `Password must be at least ${LOGIN_MIN_PASSWORD_LENGTH} characters.`,
     minPasswordLength: LOGIN_MIN_PASSWORD_LENGTH,
     invalidCredentials: 'Invalid email or password.',
-    dashboardAccessRequired: 'This account does not have admin dashboard access.',
     registerFailed: 'Unable to create your account. Please try again.',
   },
   toasts: {

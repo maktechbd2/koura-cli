@@ -2,7 +2,6 @@ import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, SlidersHorizontal, X, SearchX } from 'lucide-react';
 import { ROUTES } from '../../config';
-import useAddService from '../../hooks/useAddService';
 import useLandingSearch from '../../hooks/useLandingSearch';
 import usePublicServices from '../../hooks/usePublicServices';
 import useScrollToTop from '../../hooks/useScrollToTop';
@@ -43,7 +42,6 @@ const ServiceCatalogContent = memo(
       pageSize,
       browseAll: true,
     });
-    const handleAddService = useAddService();
     const handleCatalogSearch = useCallback(
       (event) => {
         handleSearchSubmit(event);
@@ -231,7 +229,6 @@ const ServiceCatalogContent = memo(
                 <ServiceCatalogGrid
                   services={catalog.visibleServices}
                   emptyState={content.emptyState}
-                  onAddService={handleAddService}
                   selectedCategory={
                     catalog.selectedCategory === allCategory ? undefined : catalog.selectedCategory
                   }

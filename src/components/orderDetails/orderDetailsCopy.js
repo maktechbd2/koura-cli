@@ -70,8 +70,7 @@ export const ORDER_DETAILS_CONTENT = {
     submittedSubtitle: 'You have already submitted a review for this order.',
   },
   toasts: {
-    payMaterials: 'Redirecting to material payment.',
-    payNow: 'Redirecting to payment.',
+    payMaterials: 'Your materials are already paid.',
     feedbackSubmitted: 'Feedback submitted. Thank you!',
     feedbackRatingRequired: 'Please select a star rating.',
     feedbackSubmitFailed: 'Failed to submit feedback. Please try again.',

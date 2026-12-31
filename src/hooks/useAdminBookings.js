@@ -6,6 +6,7 @@ import {
   BOOKINGS_STATUS_OPTIONS,
 } from '../components/admin/bookings/bookingsData';
 import {
+  filterBookingsByOrderId,
   filterBookingsByStatus,
   getBookingsSummary,
   getPaginationRangeLabel,
@@ -23,6 +24,7 @@ const useAdminBookings = () => {
   const [bookings, setBookings] = useState(() => cachedAdminBookings ?? []);
   const [isLoading, setIsLoading] = useState(() => cachedAdminBookings === null);
   const [selectedStatusId, setSelectedStatusId] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [openActionMenuId, setOpenActionMenuId] = useState(null);
   const [chatBookingId, setChatBookingId] = useState(null);
@@ -51,8 +53,8 @@ const useAdminBookings = () => {
   }, [loadBookings]);
 
   const filteredBookings = useMemo(
-    () => filterBookingsByStatus(bookings, selectedStatusId),
-    [bookings, selectedStatusId],
+    () => filterBookingsByOrderId(filterBookingsByStatus(bookings, selectedStatusId), searchQuery),
+    [bookings, searchQuery, selectedStatusId],
   );
 
   const totalPages = useMemo(
@@ -86,6 +88,12 @@ const useAdminBookings = () => {
   const handleStatusFilterChange = useCallback((event) => {
     setSelectedStatusId(event.target.value);
     setCurrentPage(1);
+  }, []);
+
+  const handleSearchChange = useCallback((query) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
+    setOpenActionMenuId(null);
   }, []);
 
   const handleToggleActionMenu = useCallback((bookingId) => {
@@ -136,6 +144,9 @@ const useAdminBookings = () => {
     statusOptions: BOOKINGS_STATUS_OPTIONS,
     selectedStatusId,
     onStatusFilterChange: handleStatusFilterChange,
+    searchQuery,
+    onSearchChange: handleSearchChange,
+    emptyMessage: searchQuery.trim() ? BOOKINGS_COPY.search.emptyResults : BOOKINGS_COPY.emptyResults,
     pagination,
     openActionMenuId,
     onToggleActionMenu: handleToggleActionMenu,

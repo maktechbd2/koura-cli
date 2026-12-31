@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Clock3, Plus, Star } from 'lucide-react';
 import { buildServiceReviewsRoute } from '../../config';
 import { POSTED_MEDIA_DEFAULT_IMAGE } from '../../services/postedMediaStore';
@@ -96,21 +96,18 @@ const ServiceCardMedia = memo(({ service, variantStyles, isAdmin }) => {
 
 ServiceCardMedia.displayName = 'ServiceCardMedia';
 
-const ServiceCardCartAction = memo(({ service, onAdd, buttonClassName }) => {
-  const handleAdd = useCallback(
-    (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      onAdd(service);
-    },
-    [onAdd, service],
-  );
+// Package and materials are chosen on the details page, so "Add" starts the booking there.
+const ServiceCardBookAction = memo(({ title, detailsPath, buttonClassName }) => {
+  const navigate = useNavigate();
+  const handleAdd = useCallback(() => {
+    navigate(detailsPath);
+  }, [detailsPath, navigate]);
 
   return (
     <button
       type="button"
       onClick={handleAdd}
-      aria-label={`Add ${service.title} to cart`}
+      aria-label={`Add ${title}`}
       className={`${CARD_ACTION_LAYER_CLASS} flex items-center gap-1 rounded-lg bg-brand-orange py-2 text-sm font-semibold text-white transition-all duration-200 ease-in-out hover:bg-brand-orange-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2 ${buttonClassName}`}
     >
       <Plus size={ADD_ICON_SIZE} aria-hidden="true" />
@@ -119,7 +116,7 @@ const ServiceCardCartAction = memo(({ service, onAdd, buttonClassName }) => {
   );
 });
 
-ServiceCardCartAction.displayName = 'ServiceCardCartAction';
+ServiceCardBookAction.displayName = 'ServiceCardBookAction';
 
 const ServiceCardAdminActions = memo(({ service, onEdit, onDelete, editLabel, deleteLabel }) => {
   const handleEdit = useCallback(
@@ -160,7 +157,6 @@ ServiceCardAdminActions.displayName = 'ServiceCardAdminActions';
 const ServiceCard = memo(
   ({
     service,
-    onAdd,
     onEdit,
     onDelete,
     variant = SERVICE_CARD_VARIANTS.DEFAULT,
@@ -236,13 +232,13 @@ const ServiceCard = memo(
               )}
             </div>
 
-            {isAdmin ? null : (
-              <ServiceCardCartAction
-                service={service}
-                onAdd={onAdd}
+            {!isAdmin && detailsPath ? (
+              <ServiceCardBookAction
+                title={service.title}
+                detailsPath={detailsPath}
                 buttonClassName={variantStyles.button}
               />
-            )}
+            ) : null}
           </div>
 
           {isAdmin ? (

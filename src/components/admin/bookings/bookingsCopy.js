@@ -1,9 +1,15 @@
 export const BOOKINGS_COPY = {
   title: 'Order Management',
   statusFilterLabel: 'Filter bookings by status',
+  search: {
+    label: 'Search by Order ID',
+    placeholder: 'Search by Order ID',
+    clearLabel: 'Clear search',
+    emptyResults: 'No orders found for this Order ID.',
+  },
   tableLabel: 'Bookings table',
   columns: {
-    bookingId: 'Bookings ID',
+    bookingId: 'Order ID',
     customer: 'Customer',
     serviceName: 'Service Name',
     serviceCategory: 'Service category',

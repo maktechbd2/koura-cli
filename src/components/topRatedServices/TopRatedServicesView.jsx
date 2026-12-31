@@ -40,7 +40,7 @@ const TopRatedServicesHeader = memo(({ copy, searchQuery, totalMatches, onClearS
 
 TopRatedServicesHeader.displayName = 'TopRatedServicesHeader';
 
-const TopRatedServicesGrid = memo(({ services, emptyState, onAddService }) => {
+const TopRatedServicesGrid = memo(({ services, emptyState }) => {
   if (services.length === 0) {
     return <p className={TOP_RATED_EMPTY_CLASS}>{emptyState}</p>;
   }
@@ -51,7 +51,6 @@ const TopRatedServicesGrid = memo(({ services, emptyState, onAddService }) => {
         <ServiceCard
           key={service.id}
           service={service}
-          onAdd={onAddService}
           detailsPath={buildServiceDetailsRoute(service.id, service.category)}
         />
       ))}
@@ -71,7 +70,6 @@ const TopRatedServicesView = memo(
     onClearSearch,
     pageIndex,
     pageCount,
-    onAddService,
     onPreviousPage,
     onNextPage,
     onSelectPage,
@@ -86,11 +84,7 @@ const TopRatedServicesView = memo(
       {isLoading ? (
         <p className={TOP_RATED_EMPTY_CLASS}>{copy.loading}</p>
       ) : (
-        <TopRatedServicesGrid
-          services={services}
-          emptyState={copy.noResults}
-          onAddService={onAddService}
-        />
+        <TopRatedServicesGrid services={services} emptyState={copy.noResults} />
       )}
       {pageCount > 1 ? (
         <div className={TOP_RATED_PAGINATION_WRAP_CLASS}>

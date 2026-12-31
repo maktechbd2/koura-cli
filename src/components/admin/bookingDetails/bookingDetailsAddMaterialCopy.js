@@ -8,7 +8,7 @@ export const BOOKING_DETAILS_ADD_MATERIAL_COPY = {
   quantity: 'Total Quantity',
   quantityPlaceholder: 'Quantity',
   price: 'Price',
-  pricePlaceholder: 'Enter Project Name Here',
+  pricePlaceholder: 'Price',
   addNewProduct: 'Add New Product',
   cancel: 'Cancel',
   submit: 'Add',

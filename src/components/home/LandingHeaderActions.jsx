@@ -2,6 +2,7 @@ import React, { memo, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
+  LayoutDashboard,
   LogIn,
   LogOut,
   MessageCircle,
@@ -9,6 +10,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { ROUTES } from '../../config';
+import { getDefaultAdminPathForUser } from '../../utils/adminAccess';
 import { getAccountNavLabel, isAdminUser } from '../login/loginUtils';
 import {
   logout,
@@ -93,6 +95,15 @@ const LandingHeaderActions = memo(({ isChatActive = false, onChatClick }) => {
           label={LANDING_CONTENT.header.order}
           icon={Package}
           isActive={isOrdersActive}
+        />
+      ) : null}
+
+      {isAuthenticated && isAdmin ? (
+        <HeaderActionLink
+          to={getDefaultAdminPathForUser(user)}
+          label={LANDING_CONTENT.header.dashboard}
+          icon={LayoutDashboard}
+          isActive={pathname.startsWith(ROUTES.ADMIN)}
         />
       ) : null}
 

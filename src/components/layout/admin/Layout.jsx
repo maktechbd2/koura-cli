@@ -11,10 +11,10 @@ import {
 } from "../../../utils/adminAccess";
 import {
   SIDEBAR_COPY,
-  SIDEBAR_LOGO_DISPLAY_HEIGHT_CLASS,
   SIDEBAR_LOGO_HEIGHT_PX,
   SIDEBAR_LOGO_SRC,
   SIDEBAR_LOGO_WIDTH_PX,
+  SIDEBAR_MOBILE_LOGO_HEIGHT_CLASS,
 } from "./adminSidebar/sidebarNav";
 
 const Layout = () => {
@@ -96,11 +96,11 @@ const Layout = () => {
           <Link to={ROUTES.HOME} aria-label={SIDEBAR_COPY.homeLabel} className="min-w-0 shrink-0">
             <img
               src={SIDEBAR_LOGO_SRC}
-              alt=""
+              alt={SIDEBAR_COPY.logoAlt}
               width={SIDEBAR_LOGO_WIDTH_PX}
               height={SIDEBAR_LOGO_HEIGHT_PX}
               fetchpriority="high"
-              className={`${SIDEBAR_LOGO_DISPLAY_HEIGHT_CLASS} w-auto max-w-[180px] object-contain`}
+              className={`${SIDEBAR_MOBILE_LOGO_HEIGHT_CLASS} w-auto max-w-[180px] object-contain`}
             />
           </Link>
         </header>

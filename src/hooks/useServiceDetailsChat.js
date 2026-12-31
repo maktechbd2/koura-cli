@@ -200,6 +200,7 @@ const useServiceDetailsChat = () => {
     }
 
     const result = await payBooking(offer.recordId);
+    if (result.redirecting) return;
     if (result.error) {
       showWarningToast(result.error);
       return;

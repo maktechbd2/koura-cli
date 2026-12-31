@@ -581,6 +581,7 @@ export function useChatPanel(mode = 'user') {
     handlePayMaterialOffer: async () => {
       if (!materialOffer?.recordId) return;
       const result = await payBooking(materialOffer.recordId);
+      if (result.redirecting) return;
       if (result.error) {
         showWarningToast(result.error);
         return;

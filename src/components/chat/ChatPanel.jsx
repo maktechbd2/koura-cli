@@ -1,4 +1,5 @@
 import React, { memo, useCallback } from 'react';
+import CheckoutButton from '../common/CheckoutButton';
 import { Send, ArrowLeft, Trash2, ImagePlus } from 'lucide-react';
 import { useChatPanel } from '../../hooks/useChatPanel';
 import { CHAT_IMAGE_ACCEPT } from '../../services/chat';
@@ -351,13 +352,12 @@ const ChatPanel = memo(({ className = '', style, mode = 'user' }) => {
                 </tfoot>
               </table>
               {materialOffer.lineItems.length > 0 ? (
-                <button
-                  type="button"
+                <CheckoutButton
                   onClick={handlePayMaterialOffer}
                   className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600"
                 >
                   Pay Now
-                </button>
+                </CheckoutButton>
               ) : null}
             </article>
           ) : null}

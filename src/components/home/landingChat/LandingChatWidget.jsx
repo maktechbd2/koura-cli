@@ -173,6 +173,7 @@ const LandingChatWidget = memo(
     isLoading = false,
     isSending = false,
     offer = null,
+    isPayingOffer = false,
     inputValue,
     inputRef,
     fileInputRef,
@@ -229,7 +230,7 @@ const LandingChatWidget = memo(
             ))
           )}
           {!isLoading && offer ? (
-            <LandingChatOfferCard offer={offer} onPayNow={onPayOffer} />
+            <LandingChatOfferCard offer={offer} isPaying={isPayingOffer} onPayNow={onPayOffer} />
           ) : null}
         </div>
 

@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import CheckoutButton from '../common/CheckoutButton';
 import { ORDER_STATUS_DOT_CLASS } from '../orders/ordersData';
 import { ORDER_DETAILS_CONTENT } from './orderDetailsCopy';
 import {
@@ -52,13 +53,12 @@ const OrderDetailsSidebar = memo(({ order, onPayNow }) => {
         <div className="order-detail-payment-card">
           <p className="text-xs font-medium text-[#ffedd4]">{labels.materialPaymentDue}</p>
           <p className="mt-1 text-2xl font-bold leading-8">{order.materialTotal}</p>
-          <button
-            type="button"
+          <CheckoutButton
             onClick={onPayNow}
             className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-xl bg-white text-sm font-bold text-[#f54900] transition-colors hover:bg-[#fff7ed] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             {actions.payNow}
-          </button>
+          </CheckoutButton>
         </div>
       ) : (
         <div className="order-detail-payment-state">

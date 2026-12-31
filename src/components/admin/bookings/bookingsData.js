@@ -15,24 +15,34 @@ export const BOOKINGS_TABLE_MIN_WIDTH_PX = 1510;
 export const BOOKINGS_PAGE_CLASS =
   'flex min-w-0 flex-col gap-4 max-[425px]:gap-5 min-[426px]:gap-6 min-[768px]:gap-8 min-[1020px]:gap-9';
 export const BOOKINGS_HEADER_CLASS =
-  'flex flex-col gap-3 min-[768px]:flex-row min-[768px]:items-start min-[768px]:justify-between min-[768px]:gap-4';
+  'flex flex-col gap-3 min-[768px]:flex-row min-[768px]:flex-wrap min-[768px]:items-end min-[768px]:justify-between min-[768px]:gap-4';
 export const BOOKINGS_TITLE_CLASS =
   'text-2xl font-medium leading-[1.2] text-[#0a0a0a] min-[376px]:text-[28px] min-[768px]:text-[32px]';
 export const BOOKINGS_SUBTITLE_CLASS =
   'text-sm leading-5 text-[#555353] min-[426px]:text-base min-[426px]:leading-6 min-[768px]:text-xl min-[768px]:leading-[1.5]';
 export const BOOKINGS_FILTER_SELECT_CLASS =
-  'h-auto w-full min-w-0 cursor-pointer appearance-none rounded-md border border-[#d1d5db] bg-white py-2.5 pr-9 pl-[13px] text-sm leading-5 text-[#1f2937] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-[768px]:w-auto min-[768px]:min-w-[140px]';
+  'h-[42px] w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border border-[#d1d5db] bg-white py-2.5 pr-8 pl-2.5 min-[768px]:pr-9 min-[768px]:pl-[13px] text-sm leading-5 text-[#1f2937] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange';
+export const BOOKINGS_FILTERS_CLASS =
+  'flex w-full items-center gap-2 min-[768px]:ml-auto min-[768px]:w-auto min-[768px]:gap-3';
+export const BOOKINGS_SEARCH_WRAP_CLASS =
+  'relative min-w-0 flex-1 min-[768px]:w-64 min-[768px]:flex-none';
+export const BOOKINGS_FILTER_WRAP_CLASS =
+  'relative w-[40%] max-w-48 shrink-0 min-[768px]:w-48';
+export const BOOKINGS_SEARCH_INPUT_CLASS =
+  'h-[42px] w-full min-w-0 rounded-md border border-[#d1d5db] bg-white py-2.5 pl-8 text-sm leading-5 min-[768px]:pl-9 text-[#1f2937] placeholder:text-[#6b7280] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange';
+export const BOOKINGS_SEARCH_CLEAR_CLASS =
+  'absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-[#4a5154] hover:bg-[#f5f6f7] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange';
 export const BOOKINGS_TABLE_CARD_CLASS =
   'min-w-0 w-full overflow-hidden rounded-lg bg-white shadow-sm min-[768px]:rounded-xl';
 export const BOOKINGS_TABLE_SCROLL_CLASS =
   'w-full touch-pan-x overflow-x-auto overscroll-x-contain scrollbar-chart';
 export const BOOKINGS_TABLE_CLASS = 'min-w-[1510px] w-full table-fixed text-left';
 export const BOOKINGS_TABLE_COLUMN_WIDTHS = [
-  '150px',
+  '200px',
   '180px',
   '180px',
   '180px',
-  '180px',
+  '130px',
   '180px',
   '180px',
   '180px',

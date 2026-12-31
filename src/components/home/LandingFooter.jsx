@@ -6,14 +6,14 @@ import useNewsletterForm from '../../hooks/useNewsletterForm';
 import { selectIsAuthenticated, selectUser } from '../../store/slices/authSlice';
 import { isAdminUser } from '../login/loginUtils';
 import { LANDING_CONTENT } from './landingContent';
-import { LANDING_ASSET_PATH } from './landingData';
+import BrandLogo from './BrandLogo';
 
 const LandingFooter = memo(() => {
   const { email, status, handleEmailChange, handleSubmit } = useNewsletterForm();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const user = useSelector(selectUser);
   const isAdmin = isAdminUser(user);
-  const { footer, header } = LANDING_CONTENT;
+  const { footer } = LANDING_CONTENT;
   const dashboardSignInPath =
     isAuthenticated && isAdmin ? ROUTES.ADMIN_DASHBOARD : ROUTES.ADMIN_LOGIN;
 
@@ -22,13 +22,7 @@ const LandingFooter = memo(() => {
       <div className="mx-auto max-w-screen-2xl px-4 pb-5 pt-16 sm:px-6 lg:px-8 lg:pt-24">
         <div className="grid gap-10 md:grid-cols-2 xl:grid-cols-4 xl:gap-8">
           <div>
-            <img
-              src={`${LANDING_ASSET_PATH}/logo.svg`}
-              alt={header.logoAlt}
-              width="220"
-              height="40"
-              className="h-10 w-auto"
-            />
+            <BrandLogo className="h-28 w-auto object-contain" />
             <p className="mt-6 max-w-sm text-base leading-7 text-white/80">
               {footer.description}
             </p>

@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
+import CheckoutButton from '../common/CheckoutButton';
 import { createPortal } from 'react-dom';
 import { ImagePlus, MessageCircle, Minus, Send, X, Maximize2, Minimize2 } from 'lucide-react';
 import useServiceDetailsChat from '../../hooks/useServiceDetailsChat';
@@ -146,9 +147,9 @@ const ServiceDetailsChat = memo(({ service, selectedPackage, onClose }) => {
                   </tfoot>
                 </table>
                 {chat.offer.lineItems.length > 0 ? (
-                  <button type="button" className="service-chat-offer-pay" onClick={chat.handlePayOffer}>
+                  <CheckoutButton className="service-chat-offer-pay" onClick={chat.handlePayOffer}>
                     {chat.copy.offerCard.payNow}
-                  </button>
+                  </CheckoutButton>
                 ) : null}
               </article>
             ) : null}

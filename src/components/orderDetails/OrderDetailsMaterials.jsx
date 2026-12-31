@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import CheckoutButton from '../common/CheckoutButton';
 import { Lock, Package, Wallet } from 'lucide-react';
 import OrderDetailsSection from './OrderDetailsSection';
 import { ORDER_DETAILS_CONTENT } from './orderDetailsCopy';
@@ -90,14 +91,13 @@ const OrderDetailsMaterials = memo(({ order, isOpen, sectionId, onToggle, onPayM
             </span>
           </div>
           <p className="mt-4 text-xs leading-5 text-[#ffedd4]">{materialPayHint}</p>
-          <button
-            type="button"
+          <CheckoutButton
             onClick={onPayMaterials}
             className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-bold text-[#f54900] transition-colors hover:bg-[#fff7ed] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <Lock size={ORDER_DETAILS_CTA_ICON_SIZE} aria-hidden="true" />
             {actions.payMaterials(order.materialTotal)}
-          </button>
+          </CheckoutButton>
         </div>
       ) : (
         <p className="order-detail-material-state">{order.materialPaymentLabel}</p>

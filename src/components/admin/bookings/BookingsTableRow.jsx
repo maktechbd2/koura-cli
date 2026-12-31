@@ -24,7 +24,7 @@ const BookingsTableRow = ({
   onStatusChange,
 }) => (
   <tr className={BOOKINGS_TABLE_ROW_CLASS}>
-    <td className={BOOKINGS_TABLE_CELL_CLASS}>{booking.id}</td>
+    <td className={`${BOOKINGS_TABLE_CELL_CLASS} whitespace-nowrap`}>{booking.id}</td>
     <td className={BOOKINGS_TABLE_CELL_CLASS}>{booking.customer}</td>
     <td className={`${BOOKINGS_TABLE_CELL_CLASS} ${BOOKINGS_SERVICE_NAME_CLASS}`}>
       {booking.serviceName}

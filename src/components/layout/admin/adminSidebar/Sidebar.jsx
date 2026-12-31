@@ -160,16 +160,16 @@ const Sidebar = ({
 
   return (
     <div className="flex h-full w-full flex-col border-r border-[#e8ebf1] bg-white">
-      <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-[#f2f2f2] px-4">
+      <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-[#f2f2f2] pl-6 pr-4">
         <Link
           to={ROUTES.HOME}
           aria-label={SIDEBAR_COPY.homeLabel}
           onClick={onClose}
-          className="min-w-0 shrink-0"
+          className="ml-1 min-w-0 shrink-0"
         >
           <img
             src={SIDEBAR_LOGO_SRC}
-            alt=""
+            alt={SIDEBAR_COPY.logoAlt}
             width={SIDEBAR_LOGO_WIDTH_PX}
             height={SIDEBAR_LOGO_HEIGHT_PX}
             fetchpriority="high"

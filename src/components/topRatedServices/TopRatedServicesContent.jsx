@@ -1,6 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import useAddService from '../../hooks/useAddService';
 import useLandingSearch from '../../hooks/useLandingSearch';
 import usePublicServices from '../../hooks/usePublicServices';
 import useScrollToTop from '../../hooks/useScrollToTop';
@@ -41,7 +40,6 @@ const TopRatedServicesContent = memo(() => {
 
   const catalog = useTopRatedServices(filteredServices, TOP_RATED_PAGE_SIZE);
   const { showPage } = catalog;
-  const handleAddService = useAddService();
 
   useEffect(() => {
     showPage(0);
@@ -73,7 +71,6 @@ const TopRatedServicesContent = memo(() => {
           services={catalog.visibleServices}
           pageIndex={catalog.pageIndex}
           pageCount={catalog.pageCount}
-          onAddService={handleAddService}
           onPreviousPage={catalog.showPreviousPage}
           onNextPage={catalog.showNextPage}
           onSelectPage={catalog.showPage}

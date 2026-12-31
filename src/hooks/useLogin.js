@@ -142,7 +142,9 @@ const useLogin = () => {
       });
 
       if (error) {
+        // 401s come back as the raw axios error, other failures already normalized.
         const errorMessage =
+          error?.response?.data?.message ??
           error?.data?.message ??
           error?.message ??
           LOGIN_COPY.validation.invalidCredentials;
@@ -168,13 +170,7 @@ const useLogin = () => {
         role,
       });
 
-      if (isDashboardPortal && !isAdminUser(nextUser)) {
-        const errorMessage = LOGIN_COPY.validation.dashboardAccessRequired;
-        setErrors({ form: errorMessage });
-        showWarningToast(errorMessage);
-        return;
-      }
-
+      // Any valid account may sign in here; resolvePostLoginPath keeps customers out of /admin.
       completeAuth(nextUser, token);
     } catch (err) {
       const errorMessage = err?.message || LOGIN_COPY.validation.invalidCredentials;
@@ -183,7 +179,7 @@ const useLogin = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [completeAuth, email, isDashboardPortal, password]);
+  }, [completeAuth, email, password]);
 
   const submitCreateAccount = useCallback(async () => {
     const validationErrors = validateCreateAccountForm({

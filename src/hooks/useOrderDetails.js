@@ -99,24 +99,17 @@ const useOrderDetails = (orderId) => {
   const handlePayMaterials = useCallback(async () => {
     if (!orderId) return;
     const result = await payBooking(orderId);
+    if (result.redirecting) return;
     if (result.error) {
       showWarningToast(result.error);
       return;
     }
+    cachedOrderDetails.set(orderId, result.booking);
+    setBooking(result.booking);
     showSuccessToast(ORDER_DETAILS_CONTENT.toasts.payMaterials);
-    loadBooking();
-  }, [loadBooking, orderId]);
+  }, [orderId]);
 
-  const handlePayNow = useCallback(async () => {
-    if (!orderId) return;
-    const result = await payBooking(orderId);
-    if (result.error) {
-      showWarningToast(result.error);
-      return;
-    }
-    showSuccessToast('Payment recorded.');
-    loadBooking();
-  }, [loadBooking, orderId]);
+  const handlePayNow = handlePayMaterials;
 
   const handleSubmitFeedback = useCallback(
     async ({ rating, review }) => {

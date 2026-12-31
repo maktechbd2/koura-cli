@@ -11,6 +11,9 @@ const BookingsView = ({
   statusOptions,
   selectedStatusId,
   onStatusFilterChange,
+  searchQuery,
+  onSearchChange,
+  emptyMessage,
   pagination,
   openActionMenuId,
   onToggleActionMenu,
@@ -29,9 +32,13 @@ const BookingsView = ({
       selectedStatusId={selectedStatusId}
       statusFilterLabel={copy.statusFilterLabel}
       onStatusFilterChange={onStatusFilterChange}
+      searchCopy={copy.search}
+      searchQuery={searchQuery}
+      onSearchChange={onSearchChange}
     />
     <BookingsTable
       copy={copy}
+      emptyMessage={emptyMessage}
       bookings={bookings}
       isLoading={isLoading}
       openActionMenuId={openActionMenuId}

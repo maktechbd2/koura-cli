@@ -89,7 +89,7 @@ const BookingDetailsMaterialsCard = ({ copy, booking, onAddMaterial }) => {
     <BookingDetailsCard
       title={copy.sections.materialInformation}
       icon={Package}
-      badge={copy.badges.paymentRequired}
+      badge={booking.isMaterialPaid ? copy.badges.materialPaid : copy.badges.paymentRequired}
       headerAction={headerAction}
       testId="booking-details-materials"
     >

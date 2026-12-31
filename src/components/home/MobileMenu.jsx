@@ -2,6 +2,7 @@ import React, { memo, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
+  LayoutDashboard,
   LogIn,
   LogOut,
   MessageCircle,
@@ -10,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { ROUTES } from '../../config';
+import { getDefaultAdminPathForUser } from '../../utils/adminAccess';
 import { getAccountNavLabel, isAdminUser } from '../login/loginUtils';
 import {
   logout,
@@ -18,7 +20,7 @@ import {
 } from '../../store/slices/authSlice';
 import CategoryNavigation from './CategoryNavigation';
 import { LANDING_CONTENT } from './landingContent';
-import { LANDING_ASSET_PATH } from './landingData';
+import BrandLogo from './BrandLogo';
 
 const ACTION_ICON_SIZE = 22;
 const CLOSE_ICON_SIZE = 24;
@@ -66,13 +68,7 @@ const MobileMenu = memo(({ isOpen, onClose, onChatClick }) => {
         className="animate-drawer-in fixed right-0 top-0 z-50 flex h-dvh w-4/5 max-w-sm flex-col bg-brand-navy text-white shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-brand-divider px-5 py-4">
-          <img
-            src={`${LANDING_ASSET_PATH}/logo.svg`}
-            alt={header.logoAlt}
-            width="220"
-            height="40"
-            className="h-8 w-auto"
-          />
+          <BrandLogo className="h-16 w-auto object-contain" />
           <button
             type="button"
             onClick={onClose}
@@ -121,6 +117,17 @@ const MobileMenu = memo(({ isOpen, onClose, onChatClick }) => {
               <Link to={ROUTES.ORDERS} onClick={onClose} className={ACTION_TILE_CLASS}>
                 <Package size={ACTION_ICON_SIZE} aria-hidden="true" />
                 {header.order}
+              </Link>
+            ) : null}
+
+            {isAuthenticated && isAdmin ? (
+              <Link
+                to={getDefaultAdminPathForUser(user)}
+                onClick={onClose}
+                className={ACTION_TILE_CLASS}
+              >
+                <LayoutDashboard size={ACTION_ICON_SIZE} aria-hidden="true" />
+                {header.dashboard}
               </Link>
             ) : null}
 

@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import CheckoutButton from '../common/CheckoutButton';
 import { CreditCard, Download } from 'lucide-react';
 import {
   ORDER_ACTION,
@@ -141,10 +142,10 @@ const OrderCardActions = memo(
         ) : null}
 
         {actionKeys.includes(ORDER_ACTION.PAY_NOW) ? (
-          <button type="button" onClick={() => onPayNow(order)} className={payClass}>
+          <CheckoutButton bookingId={order.id} onClick={() => onPayNow(order)} className={payClass}>
             <CreditCard size={ORDER_ACTION_ICON_SIZE} aria-hidden="true" />
             {actions.payNow}
-          </button>
+          </CheckoutButton>
         ) : null}
 
         {actionKeys.includes(ORDER_ACTION.CANCEL_BOOKING) ? (

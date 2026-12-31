@@ -14,13 +14,28 @@ import AdminLayout from '../components/layout/admin/Layout';
 import { ROUTES } from '../config';
 import { selectIsAuthenticated, selectIsAdmin } from '../store/slices/authSlice';
 import AppToaster from '../components/toast/AppToaster';
+import useStripeReturn from '../hooks/useStripeReturn';
 
-const RootLayout = () => (
-  <>
-    <Outlet />
-    <AppToaster />
-  </>
-);
+const RootLayout = () => {
+  const isConfirmingPayment = useStripeReturn();
+
+  return (
+    <>
+      {isConfirmingPayment ? (
+        <div
+          role="status"
+          className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center"
+        >
+          <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm font-medium text-gray-700">Confirming your payment…</p>
+        </div>
+      ) : (
+        <Outlet />
+      )}
+      <AppToaster />
+    </>
+  );
+};
 
 // Derive a relative segment from an absolute admin route path
 const seg = (route) => route.replace(`${ROUTES.ADMIN}/`, '');

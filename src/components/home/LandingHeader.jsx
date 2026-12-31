@@ -12,7 +12,7 @@ import LandingHeaderActions from './LandingHeaderActions';
 import LandingSearchForm from './LandingSearchForm';
 import MobileMenu from './MobileMenu';
 import { LANDING_CONTENT } from './landingContent';
-import { LANDING_ASSET_PATH } from './landingData';
+import BrandLogo from './BrandLogo';
 
 const MENU_ICON_SIZE = 24;
 
@@ -45,20 +45,14 @@ const LandingHeader = memo(({ searchValue, onSearchChange, onSearchSubmit }) => 
         role="banner"
       >
         <div className="mx-auto min-w-0 max-w-screen-2xl px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center justify-between gap-3 py-3.5 sm:gap-6">
+          <div className="flex min-w-0 items-center justify-between gap-4 py-3 sm:gap-6 sm:py-3.5">
             <Link
               to={ROUTES.HOME}
               onClick={handleLogoClick}
               aria-label={LANDING_CONTENT.header.homeLabel}
-              className="min-w-0 shrink-0"
+              className="mr-1 inline-flex shrink-0 items-center sm:mr-2"
             >
-              <img
-                src={`${LANDING_ASSET_PATH}/logo.svg`}
-                alt={LANDING_CONTENT.header.logoAlt}
-                width="220"
-                height="40"
-                className="h-8 w-auto max-w-38 sm:max-w-none"
-              />
+              <BrandLogo className="h-11 w-auto object-contain sm:h-12 lg:h-14" />
             </Link>
 
             <LandingSearchForm
@@ -111,6 +105,7 @@ const LandingHeader = memo(({ searchValue, onSearchChange, onSearchSubmit }) => 
           isLoading={chat.isLoading}
           isSending={chat.isSending}
           offer={chat.offer}
+          isPayingOffer={chat.isPayingOffer}
           inputValue={chat.inputValue}
           inputRef={chat.inputRef}
           fileInputRef={chat.fileInputRef}

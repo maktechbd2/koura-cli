@@ -110,9 +110,9 @@ export const BOOKING_DETAILS_TIMELINE_PENDING_DOT_CLASS =
   'relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-[#e2e8f0] bg-white';
 export const BOOKING_DETAILS_TIMELINE_PENDING_INNER_CLASS = 'size-2 rounded-full bg-[#e2e8f0]';
 export const BOOKING_DETAILS_TIMELINE_COMPLETE_LINE_CLASS =
-  'absolute left-[13px] top-7 h-[60px] w-px bg-[#ffd6a8]';
+  'absolute left-[13px] top-7 bottom-0 w-px bg-[#ffd6a8]';
 export const BOOKING_DETAILS_TIMELINE_PENDING_LINE_CLASS =
-  'absolute left-[13px] top-7 h-[42px] w-px bg-[#f1f5f9]';
+  'absolute left-[13px] top-7 bottom-0 w-px bg-[#f1f5f9]';
 export const BOOKING_DETAILS_NOT_FOUND_CLASS =
   'rounded-2xl border border-[#e2e8f0] bg-white p-8 text-center min-[426px]:p-10';
 

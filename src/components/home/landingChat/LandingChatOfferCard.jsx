@@ -1,7 +1,8 @@
 import React, { memo } from 'react';
 import { Check, Package } from 'lucide-react';
+import CheckoutButton from '../../common/CheckoutButton';
 
-const LandingChatOfferCard = memo(({ offer, onPayNow }) => (
+const LandingChatOfferCard = memo(({ offer, isPaying = false, onPayNow }) => (
   <article className="w-full rounded-[10px] border border-[#ead7b8] bg-white p-3.5">
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -55,14 +56,14 @@ const LandingChatOfferCard = memo(({ offer, onPayNow }) => (
     </table>
 
     {offer.lineItems.length > 0 ? (
-      <button
-        type="button"
+      <CheckoutButton
         onClick={onPayNow}
+        disabled={isPaying}
         className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#fc6f32] text-[13px] font-semibold text-white"
       >
         <Check size={16} aria-hidden="true" />
         Pay Now
-      </button>
+      </CheckoutButton>
     ) : null}
   </article>
 ));

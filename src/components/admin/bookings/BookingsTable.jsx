@@ -21,6 +21,7 @@ const BOOKINGS_SKELETON_ROWS = [0, 1, 2, 3, 4];
 
 const BookingsTable = ({
   copy,
+  emptyMessage = copy.emptyResults,
   bookings,
   isLoading,
   openActionMenuId,
@@ -42,6 +43,7 @@ const BookingsTable = ({
       {isCompactLayout ? (
         <BookingsCards
           copy={copy}
+          emptyMessage={emptyMessage}
           bookings={bookings}
           isLoading={isLoading}
           openActionMenuId={openActionMenuId}
@@ -98,7 +100,7 @@ const BookingsTable = ({
               ) : bookings.length === 0 ? (
                 <tr>
                   <td colSpan={BOOKINGS_TABLE_COLUMN_COUNT} className={BOOKINGS_EMPTY_ROW_CLASS}>
-                    {copy.emptyResults}
+                    {emptyMessage}
                   </td>
                 </tr>
               ) : (
