@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import CategoriesChip from './CategoriesChip';
 import {
@@ -40,8 +41,17 @@ const CategoriesSection = ({
   onSelect,
   onDelete,
   onReorder,
-}) => (
-  <section className={CATEGORIES_CARD_CLASS}>
+}) => {
+  const [draggedId, setDraggedId] = useState(null);
+  const [dropTargetId, setDropTargetId] = useState(null);
+
+  const handleDragEnd = () => {
+    setDraggedId(null);
+    setDropTargetId(null);
+  };
+
+  return (
+    <section className={CATEGORIES_CARD_CLASS}>
     <div className={CATEGORIES_CARD_HEADER_CLASS}>
       <h2 className={CATEGORIES_SECTION_TITLE_CLASS}>{title}</h2>
       <button
@@ -69,14 +79,20 @@ const CategoriesSection = ({
             item={item}
             deleteLabel={getDeleteLabel(item.name)}
             isSelected={selectedItemId === item.id}
+            isDragging={draggedId === item.id}
+            isDropTarget={dropTargetId === item.id && draggedId !== item.id}
             onSelect={onSelect}
             onDelete={onDelete}
             onReorder={onReorder}
+            onDragStartItem={setDraggedId}
+            onDragEndItem={handleDragEnd}
+            onDragOverItem={setDropTargetId}
           />
         ))}
       </div>
     )}
-  </section>
-);
+    </section>
+  );
+};
 
 export default CategoriesSection;

@@ -56,6 +56,10 @@ export const CATEGORIES_CHIP_CLASS =
 
 export const CATEGORIES_CHIP_SELECTED_CLASS = 'ring-2 ring-[#fc6f32]';
 
+export const CATEGORIES_CHIP_DRAGGING_CLASS = 'opacity-50';
+
+export const CATEGORIES_CHIP_DROP_TARGET_CLASS = 'ring-2 ring-[#fc6f32] ring-offset-2';
+
 export const CATEGORIES_CHIP_DELETE_CLASS =
   'inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-[#fc6f32] transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange';
 

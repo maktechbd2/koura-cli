@@ -49,8 +49,11 @@ export const API_ENDPOINTS = {
 
   CATEGORIES: {
     LIST: "/api/categories",
+    REORDER: "/api/categories/reorder",
     BY_ID: (id) => `/api/categories/${id}`,
     SUBCATEGORIES: (categoryId) => `/api/categories/${categoryId}/subcategories`,
+    SUBCATEGORIES_REORDER: (categoryId) =>
+      `/api/categories/${categoryId}/subcategories/reorder`,
     SUBCATEGORY_BY_ID: (categoryId, subCategoryId) =>
       `/api/categories/${categoryId}/subcategories/${subCategoryId}`,
   },

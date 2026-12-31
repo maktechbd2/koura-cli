@@ -123,7 +123,8 @@ export const reorderItemsById = (items, draggedId, targetId) => {
 
   const nextItems = [...items];
   const [movedItem] = nextItems.splice(sourceIndex, 1);
-  nextItems.splice(targetIndex, 0, movedItem);
+  const insertIndex = sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+  nextItems.splice(insertIndex, 0, movedItem);
   return nextItems;
 };
 

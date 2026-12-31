@@ -1,9 +1,9 @@
 import React, { memo, useMemo } from 'react';
 import CategoryCard from './CategoryCard';
 import useCarousel from '../../hooks/useCarousel';
+import usePublicCategories from '../../hooks/usePublicCategories';
 import usePublicServices from '../../hooks/usePublicServices';
 import { LANDING_CONTENT } from './landingContent';
-import { CATEGORY_ITEMS } from './landingData';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 // Cards beyond the first visible row start off-screen, so they can load lazily.
@@ -14,6 +14,7 @@ const FeaturedCategories = memo(() => {
     loop: true,
   });
   const { services, isLoading } = usePublicServices();
+  const { categories } = usePublicCategories();
   const servicesByCategory = useMemo(() => {
     const grouped = new Map();
 
@@ -66,7 +67,7 @@ const FeaturedCategories = memo(() => {
           ref={trackRef}
           className="home-category-track scrollbar-none flex snap-x snap-mandatory scroll-smooth overflow-x-auto"
         >
-          {CATEGORY_ITEMS.map((category, index) => (
+          {categories.map((category, index) => (
             <div key={category.id} className="home-category-slide shrink-0 snap-start">
               <CategoryCard
                 category={category}

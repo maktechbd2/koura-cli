@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, SlidersHorizontal, X, SearchX } from 'lucide-react';
 import { ROUTES } from '../../config';
 import useLandingSearch from '../../hooks/useLandingSearch';
+import usePublicCategories from '../../hooks/usePublicCategories';
 import usePublicServices from '../../hooks/usePublicServices';
 import useScrollToTop from '../../hooks/useScrollToTop';
 import useServiceCatalog from '../../hooks/useServiceCatalog';
+import { orderNamesByPreferredList } from '../../services/publicCategories';
 import LandingFooter from '../home/LandingFooter';
 import LandingHeader from '../home/LandingHeader';
 import { CATEGORY_ITEMS } from '../home/landingData';
@@ -26,7 +28,23 @@ const ServiceCatalogContent = memo(
       CATALOG_COLLECTIONS.find((collection) => collection.path === catalogPath)?.title ??
       '';
     const { services: apiServices, isLoading } = usePublicServices(catalogTitle);
+    const { categories: publicCategories } = usePublicCategories();
     const servicesWithPosted = apiServices;
+    const orderedCategories = useMemo(() => {
+      const matchingCategory = publicCategories.find(
+        (category) =>
+          category.title === catalogTitle || category.path === catalogPath,
+      );
+      const preferredNames = (matchingCategory?.subCategories || []).map(
+        (subCategory) => subCategory.name,
+      );
+      const subcategoryNames = categories.filter((category) => category !== allCategory);
+
+      return [
+        allCategory,
+        ...orderNamesByPreferredList(subcategoryNames, preferredNames),
+      ];
+    }, [allCategory, catalogPath, catalogTitle, categories, publicCategories]);
     const {
       filteredServices,
       searchValue,
@@ -105,7 +123,7 @@ const ServiceCatalogContent = memo(
             <p>{content.hero.description}</p>
           </div>
           <nav className="catalog-category-strip" aria-label="Browse service types">
-            {categories.map((category) => (
+            {orderedCategories.map((category) => (
               <button
                 type="button"
                 key={category}
@@ -131,7 +149,7 @@ const ServiceCatalogContent = memo(
                 <X size={15} aria-hidden="true" />
               </button>
               <CatalogSidebar
-                categories={categories}
+                categories={orderedCategories}
                 allCategory={allCategory}
                 catalog={catalog}
                 counts={counts}

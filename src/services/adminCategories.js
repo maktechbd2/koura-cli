@@ -199,3 +199,38 @@ export const deleteAdminSubcategory = async (categoryId, subCategoryId) => {
 
   return { error: error ?? null };
 };
+
+export const reorderAdminCategories = async (ids) => {
+  const { data, error } = await httpMethods.put(API_ENDPOINTS.CATEGORIES.REORDER, {
+    ids,
+  });
+
+  if (error) {
+    return { categories: [], subcategories: [], error };
+  }
+
+  return {
+    ...flattenCategoriesResponse(extractCategoriesList(data)),
+    error: null,
+  };
+};
+
+export const reorderAdminSubcategories = async ({ categoryId, ids } = {}) => {
+  if (!categoryId) {
+    return { category: null, error: { message: 'Missing category id' } };
+  }
+
+  const { data, error } = await httpMethods.put(
+    API_ENDPOINTS.CATEGORIES.SUBCATEGORIES_REORDER(categoryId),
+    { ids },
+  );
+
+  if (error) {
+    return { category: null, error };
+  }
+
+  return {
+    category: mapApiCategoryToItem(data?.category ?? null),
+    error: null,
+  };
+};

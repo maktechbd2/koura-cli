@@ -3,6 +3,7 @@ import { ChevronDown, Menu, Search } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { buildServiceDetailsRoute, ROUTES } from '../../config';
 import { matchesServiceTitle } from '../../hooks/useLandingSearch';
+import usePublicCategories from '../../hooks/usePublicCategories';
 import { fetchAllPublicServices } from '../../services/publicServices';
 import { LANDING_CONTENT } from './landingContent';
 import { ALL_CATEGORIES_VALUE, CATEGORY_ITEMS } from './landingData';
@@ -65,6 +66,7 @@ const LandingSearchForm = memo(
     const categoryId = `${idPrefix}-service-category`;
     const selectedCategory = getSelectedCategoryPath(pathname);
     const isCategoryCatalogPage = selectedCategory !== ALL_CATEGORIES_VALUE;
+    const { categories } = usePublicCategories();
 
     const containerRef = useRef(null);
     const [allServices, setAllServices] = useState([]);
@@ -232,7 +234,7 @@ const LandingSearchForm = memo(
               className={CATEGORY_SELECT_CLASS}
             >
               <option value={ALL_CATEGORIES_VALUE}>{LANDING_CONTENT.header.allCategories}</option>
-              {CATEGORY_ITEMS.map(({ id, title, path }) => (
+              {categories.map(({ id, title, path }) => (
                 <option key={id} value={path}>
                   {title}
                 </option>

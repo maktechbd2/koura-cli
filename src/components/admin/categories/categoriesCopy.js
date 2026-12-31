@@ -36,6 +36,8 @@ export const CATEGORIES_COPY = {
     subcategorySaveFailed: 'Failed to add sub-category.',
     categoryDeleteFailed: 'Failed to delete category.',
     subcategoryDeleteFailed: 'Failed to delete sub-category.',
+    categoryReorderFailed: 'Failed to save category order.',
+    subcategoryReorderFailed: 'Failed to save sub-category order.',
   },
 };
 

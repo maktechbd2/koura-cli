@@ -2,8 +2,8 @@ import React, { memo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { isCatalogPathCurrent } from '../catalog/catalogRegistry';
+import usePublicCategories from '../../hooks/usePublicCategories';
 import { LANDING_CONTENT } from './landingContent';
-import { CATEGORY_ROUTES, HEADER_CATEGORIES } from './landingData';
 
 const CHEVRON_SIZE = 16;
 const FEATURED_CATEGORIES_ANCHOR = '/#featured-categories';
@@ -39,9 +39,11 @@ const CategoryLinkContent = memo(({ category, isMobile }) => (
 CategoryLinkContent.displayName = 'CategoryLinkContent';
 
 const CategoryLink = memo(({ category, isMobile, isCurrent, onNavigate }) => {
-  const route = CATEGORY_ROUTES[category];
+  const route = category.path;
   const className = buildLinkClass({ isMobile, isCurrent });
-  const content = <CategoryLinkContent category={category} isMobile={isMobile} />;
+  const content = (
+    <CategoryLinkContent category={category.title} isMobile={isMobile} />
+  );
 
   if (route) {
     return (
@@ -67,6 +69,7 @@ CategoryLink.displayName = 'CategoryLink';
 
 const CategoryNavigation = memo(({ id, isMobile, onNavigate }) => {
   const { pathname } = useLocation();
+  const { categories } = usePublicCategories();
   const navigationLabel = isMobile
     ? LANDING_CONTENT.header.mobileNavigation
     : LANDING_CONTENT.header.categoryNavigation;
@@ -76,12 +79,12 @@ const CategoryNavigation = memo(({ id, isMobile, onNavigate }) => {
 
   return (
     <nav id={id} aria-label={navigationLabel} className={navigationClass}>
-      {HEADER_CATEGORIES.map((category) => (
+      {categories.map((category) => (
         <CategoryLink
-          key={category}
+          key={category.id}
           category={category}
           isMobile={isMobile}
-          isCurrent={isCatalogPathCurrent(pathname, CATEGORY_ROUTES[category])}
+          isCurrent={isCatalogPathCurrent(pathname, category.path)}
           onNavigate={onNavigate}
         />
       ))}

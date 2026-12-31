@@ -17,7 +17,10 @@ import {
   deleteAdminCategory,
   deleteAdminSubcategory,
   fetchAdminCategoriesList,
+  reorderAdminCategories,
+  reorderAdminSubcategories,
 } from '../services/adminCategories';
+import { refreshPublicCategories } from '../services/publicCategories';
 import { showWarningToast, showSuccessToast } from '../utils/notify';
 
 const getErrorMessage = (error, fallback) =>
@@ -167,6 +170,7 @@ const useAdminCategories = () => {
         });
         setSelectedCategoryId(category.id);
         showSuccessToast(CATEGORIES_COPY.toasts.categoryAdded);
+        refreshPublicCategories();
         resetAddModal();
         return;
       }
@@ -209,6 +213,7 @@ const useAdminCategories = () => {
       });
       setSelectedCategoryId(draftCategoryId);
       showSuccessToast(CATEGORIES_COPY.toasts.subcategoryAdded);
+      refreshPublicCategories();
       resetAddModal();
     },
     [
@@ -252,6 +257,7 @@ const useAdminCategories = () => {
         return nextSubcategories;
       });
       showSuccessToast(CATEGORIES_COPY.toasts.categoryDeleted);
+      refreshPublicCategories();
     },
     [],
   );
@@ -280,36 +286,118 @@ const useAdminCategories = () => {
         return next;
       });
       showSuccessToast(CATEGORIES_COPY.toasts.subcategoryDeleted);
+      refreshPublicCategories();
     },
     [subcategories],
   );
 
-  const handleReorderCategory = useCallback((draggedId, targetId) => {
-    setCategories((current) => reorderItemsById(current, draggedId, targetId));
-  }, []);
+  const handleReorderCategory = useCallback(async (draggedId, targetId) => {
+    const nextCategories = reorderItemsById(categories, draggedId, targetId);
+
+    if (nextCategories === categories) {
+      return;
+    }
+
+    setCategories(nextCategories);
+    if (cachedAdminCategories) {
+      cachedAdminCategories = { ...cachedAdminCategories, categories: nextCategories };
+    }
+
+    const { categories: savedCategories, error } = await reorderAdminCategories(
+      nextCategories.map((category) => category.id),
+    );
+
+    if (error) {
+      const result = await fetchAdminCategoriesList();
+      if (!result.error) {
+        cachedAdminCategories = {
+          categories: result.categories,
+          subcategories: result.subcategories,
+        };
+        setCategories(result.categories);
+        setSubcategories(result.subcategories);
+      }
+      showWarningToast(getErrorMessage(error, CATEGORIES_COPY.toasts.categoryReorderFailed));
+      return;
+    }
+
+    if (savedCategories.length > 0) {
+      setCategories(savedCategories);
+      if (cachedAdminCategories) {
+        cachedAdminCategories = { ...cachedAdminCategories, categories: savedCategories };
+      }
+    }
+
+    refreshPublicCategories();
+  }, [categories]);
 
   const handleReorderSubcategory = useCallback(
-    (draggedId, targetId) => {
-      setSubcategories((current) => {
-        const selectedItems = filterSubcategoriesByCategoryId(
-          current,
-          selectedCategoryId,
-        );
-        const reorderedSelected = reorderItemsById(selectedItems, draggedId, targetId);
-        let selectedIndex = 0;
+    async (draggedId, targetId) => {
+      const selectedItems = filterSubcategoriesByCategoryId(
+        subcategories,
+        selectedCategoryId,
+      );
+      const reorderedSelected = reorderItemsById(selectedItems, draggedId, targetId);
 
-        return current.map((item) => {
-          if (item.categoryId !== selectedCategoryId) {
-            return item;
-          }
+      if (reorderedSelected === selectedItems) {
+        return;
+      }
 
-          const nextItem = reorderedSelected[selectedIndex];
-          selectedIndex += 1;
-          return nextItem;
-        });
+      const selectedIds = reorderedSelected.map((item) => item.id);
+      let selectedIndex = 0;
+      const nextSubcategories = subcategories.map((item) => {
+        if (item.categoryId !== selectedCategoryId) {
+          return item;
+        }
+
+        const nextItem = reorderedSelected[selectedIndex];
+        selectedIndex += 1;
+        return nextItem;
       });
+
+      setSubcategories(nextSubcategories);
+      if (cachedAdminCategories) {
+        cachedAdminCategories = {
+          ...cachedAdminCategories,
+          subcategories: nextSubcategories,
+        };
+      }
+
+      const { category, error } = await reorderAdminSubcategories({
+        categoryId: selectedCategoryId,
+        ids: selectedIds,
+      });
+
+      if (error) {
+        const result = await fetchAdminCategoriesList();
+        if (!result.error) {
+          cachedAdminCategories = {
+            categories: result.categories,
+            subcategories: result.subcategories,
+          };
+          setCategories(result.categories);
+          setSubcategories(result.subcategories);
+        }
+        showWarningToast(
+          getErrorMessage(error, CATEGORIES_COPY.toasts.subcategoryReorderFailed),
+        );
+        return;
+      }
+
+      if (category?.subCategories) {
+        setSubcategories((current) => {
+          const others = current.filter((item) => item.categoryId !== selectedCategoryId);
+          const next = [...others, ...category.subCategories];
+          if (cachedAdminCategories) {
+            cachedAdminCategories = { ...cachedAdminCategories, subcategories: next };
+          }
+          return next;
+        });
+      }
+
+      refreshPublicCategories();
     },
-    [selectedCategoryId],
+    [selectedCategoryId, subcategories],
   );
 
   return {
